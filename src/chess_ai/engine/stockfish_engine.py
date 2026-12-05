@@ -27,7 +27,7 @@ class StockfishEngine:
                 component="stockfish",
                 state=ComponentState.NOT_CONFIGURED,
                 phase=3,
-                detail="Stockfish executable path is not configured.",
+                detail="NOT_CONFIGURED: Stockfish executable path is not configured.",
                 details=details,
             )
         if not path.is_file():
@@ -35,7 +35,7 @@ class StockfishEngine:
                 component="stockfish",
                 state=ComponentState.NOT_CONFIGURED,
                 phase=3,
-                detail="Configured Stockfish executable does not exist.",
+                detail="NOT_CONFIGURED: configured Stockfish executable does not exist.",
                 details={**details, "stockfish_path": str(path)},
             )
         return ComponentStatus(
@@ -43,8 +43,8 @@ class StockfishEngine:
             state=ComponentState.NOT_IMPLEMENTED,
             phase=3,
             detail=(
-                "Stockfish executable found, but engine analysis is not implemented "
-                "in Phase 1. No process was started."
+                "NOT_IMPLEMENTED: Stockfish executable found, but engine analysis "
+                "is not implemented in Phase 1. No process was started."
             ),
             details={**details, "stockfish_path": str(path)},
         )

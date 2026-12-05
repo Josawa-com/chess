@@ -33,8 +33,8 @@ class ChromeConnector:
                 state=ComponentState.NOT_CONFIGURED,
                 phase=2,
                 detail=(
-                    "Chrome executable path is not configured. CDP connection is "
-                    "not implemented in Phase 1."
+                    "NOT_CONFIGURED: Chrome executable path is not configured. "
+                    "CDP connection is not implemented in Phase 1."
                 ),
                 details=details,
             )
@@ -43,7 +43,7 @@ class ChromeConnector:
                 component="chrome-cdp",
                 state=ComponentState.NOT_CONFIGURED,
                 phase=2,
-                detail="Configured Chrome executable does not exist.",
+                detail="NOT_CONFIGURED: configured Chrome executable does not exist.",
                 details={**details, "chrome_executable": str(executable)},
             )
         return ComponentStatus(
@@ -51,8 +51,8 @@ class ChromeConnector:
             state=ComponentState.NOT_IMPLEMENTED,
             phase=2,
             detail=(
-                "Chrome executable found, but CDP attach is not implemented in Phase 1. "
-                "No browser was launched or connected."
+                "NOT_IMPLEMENTED: Chrome executable found, but CDP attach is not "
+                "implemented in Phase 1. No browser was launched or connected."
             ),
             details={**details, "chrome_executable": str(executable)},
         )

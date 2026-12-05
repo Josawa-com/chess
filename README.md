@@ -52,7 +52,8 @@ uv sync --group chess
 uv sync --group perception
 ```
 
-The package also exposes these extras: `browser`, `chess`, and `perception`.
+These groups are declared in `[dependency-groups]` and are not installed by the
+default `uv sync`.
 
 ## Run the CLI
 

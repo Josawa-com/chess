@@ -17,7 +17,7 @@ config.local.toml
 *.log
 
 # Runtime data (SQLite, screenshots, caches, emergency latch)
-data/
+data/*
 !data/.gitkeep
 logs/
 *.db
