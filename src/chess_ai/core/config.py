@@ -1,0 +1,269 @@
+"""Core configuration, validation, and environment loading."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any, Literal, cast
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from chess_ai.errors import ConfigurationError
+
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
+ObservationMode = Literal["dom", "screenshot", "hybrid"]
+MouseExecutionMode = Literal["disabled", "dry_run", "enabled"]
+
+
+def default_data_dir() -> Path:
+    """Return a per-user data directory without touching the network."""
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        return Path(local_app_data) / "NexusChessAI"
+    return Path.home() / ".local" / "share" / "NexusChessAI"
+
+
+class _StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class BrowserSettings(_StrictModel):
+    """Chrome/CDP configuration. Connection is implemented in Phase 2."""
+
+    chrome_executable: Path | None = None
+    debug_host: Literal["127.0.0.1", "localhost", "::1"] = "127.0.0.1"
+    debug_port: int = Field(default=9222, ge=1024, le=65535)
+    user_data_dir: Path | None = None
+    connection_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
+    page_load_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
+    observation_mode: ObservationMode = "dom"
+    max_tabs: int = Field(default=8, ge=1, le=32)
+
+    @field_validator("chrome_executable", "user_data_dir", mode="before")
+    @classmethod
+    def _expand_path(cls, value: object) -> object:
+        if value in (None, ""):
+            return None
+        if isinstance(value, Path):
+            return value.expanduser()
+        if isinstance(value, str):
+            return Path(value).expanduser()
+        return value
+
+    @property
+    def cdp_endpoint(self) -> str:
+        return f"http://{self.debug_host}:{self.debug_port}"
+
+
+class EngineSettings(_StrictModel):
+    """Local Stockfish settings. The process is started in Phase 3."""
+
+    stockfish_path: Path | None = None
+    threads: int = Field(default=2, ge=1, le=64)
+    hash_mb: int = Field(default=128, ge=16, le=4096)
+    analysis_time_limit_seconds: float = Field(default=2.0, gt=0, le=60)
+    analysis_depth: int = Field(default=18, ge=1, le=60)
+
+    @field_validator("stockfish_path", mode="before")
+    @classmethod
+    def _expand_engine_path(cls, value: object) -> object:
+        if value in (None, ""):
+            return None
+        if isinstance(value, Path):
+            return value.expanduser()
+        if isinstance(value, str):
+            return Path(value).expanduser()
+        return value
+
+
+class PerceptionSettings(_StrictModel):
+    """Vision pipeline settings. Implemented in Phase 4."""
+
+    screenshot_interval_ms: int = Field(default=500, ge=100, le=10_000)
+    board_confidence_threshold: float = Field(default=0.90, ge=0.0, le=1.0)
+    max_frame_bytes: int = Field(default=8 * 1024 * 1024, ge=1024)
+
+
+class ExecutionSettings(_StrictModel):
+    """Mouse execution is disabled unless explicitly enabled, and Phase 1 blocks it."""
+
+    mouse_execution_mode: MouseExecutionMode = "disabled"
+    require_verification: bool = True
+    dry_run: bool = True
+    action_delay_ms: int = Field(default=30, ge=0, le=5000)
+
+
+class SafetySettings(_StrictModel):
+    """Safety controls for the local process and persisted latch."""
+
+    emergency_stop_enabled: bool = True
+    emergency_stop_file: Path | None = None
+    require_loopback_only: bool = True
+
+    @field_validator("emergency_stop_file", mode="before")
+    @classmethod
+    def _expand_latch_path(cls, value: object) -> object:
+        if value in (None, ""):
+            return None
+        if isinstance(value, Path):
+            return value.expanduser()
+        if isinstance(value, str):
+            return Path(value).expanduser()
+        return value
+
+
+class LoggingSettings(_StrictModel):
+    """Structured logging; file logging is enabled, console logging is opt-in."""
+
+    level: LogLevel = "INFO"
+    json_logs: bool = True
+    console: bool = False
+    file_name: str = "chess-ai.log"
+
+
+class StorageSettings(_StrictModel):
+    """SQLite location. Defaults below the data directory."""
+
+    database_path: Path | None = None
+
+    @field_validator("database_path", mode="before")
+    @classmethod
+    def _expand_database_path(cls, value: object) -> object:
+        if value in (None, ""):
+            return None
+        if isinstance(value, Path):
+            return value.expanduser()
+        if isinstance(value, str):
+            return Path(value).expanduser()
+        return value
+
+
+class Settings(BaseSettings):
+    """Resolved application settings.
+
+    Precedence: defaults < `.env` < environment variables. Nested values use
+    ``CHESS_AI_<SECTION>__<FIELD>``. Unknown fields are rejected so a typo never
+    silently disables a safety control.
+    """
+
+    model_config = SettingsConfigDict(
+        env_prefix="CHESS_AI_",
+        env_nested_delimiter="__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        extra="forbid",
+        case_sensitive=False,
+    )
+
+    data_dir: Path = Field(default_factory=default_data_dir)
+    browser: BrowserSettings = Field(default_factory=BrowserSettings)
+    engine: EngineSettings = Field(default_factory=EngineSettings)
+    perception: PerceptionSettings = Field(default_factory=PerceptionSettings)
+    execution: ExecutionSettings = Field(default_factory=ExecutionSettings)
+    safety: SafetySettings = Field(default_factory=SafetySettings)
+    logging: LoggingSettings = Field(default_factory=LoggingSettings)
+    storage: StorageSettings = Field(default_factory=StorageSettings)
+
+    @field_validator("data_dir", mode="before")
+    @classmethod
+    def _expand_data_dir(cls, value: object) -> object:
+        if isinstance(value, Path):
+            return value.expanduser()
+        if isinstance(value, str):
+            return Path(value).expanduser()
+        return value
+
+    @model_validator(mode="after")
+    def _resolve_derived_paths(self) -> Settings:
+        data_dir = self.data_dir
+        if not data_dir.is_absolute():
+            data_dir = (Path.cwd() / data_dir).resolve()
+        object.__setattr__(self, "data_dir", data_dir)
+
+        browser = self.browser
+        user_data_dir = browser.user_data_dir or (data_dir / "chrome-profile")
+        if not user_data_dir.is_absolute():
+            user_data_dir = (Path.cwd() / user_data_dir).resolve()
+        _reject_main_chrome_profile(user_data_dir)
+        object.__setattr__(
+            self,
+            "browser",
+            browser.model_copy(update={"user_data_dir": user_data_dir}),
+        )
+
+        if self.storage.database_path is None:
+            object.__setattr__(
+                self,
+                "storage",
+                self.storage.model_copy(update={"database_path": data_dir / "chess-ai.db"}),
+            )
+
+        if self.safety.emergency_stop_file is None:
+            object.__setattr__(
+                self,
+                "safety",
+                self.safety.model_copy(update={"emergency_stop_file": data_dir / "EMERGENCY_STOP"}),
+            )
+        return self
+
+    @property
+    def database_path(self) -> Path:
+        assert self.storage.database_path is not None
+        return self.storage.database_path
+
+    @property
+    def emergency_stop_path(self) -> Path:
+        assert self.safety.emergency_stop_file is not None
+        return self.safety.emergency_stop_file
+
+    @property
+    def logs_dir(self) -> Path:
+        return self.data_dir / "logs"
+
+    def ensure_directories(self) -> None:
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.logs_dir.mkdir(parents=True, exist_ok=True)
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+
+    def safe_dump(self) -> dict[str, Any]:
+        """Return JSON-ready settings with secret-like keys redacted."""
+        payload = self.model_dump(mode="json")
+        return cast(dict[str, Any], _redact(payload))
+
+
+def load_settings() -> Settings:
+    """Load settings and convert validation errors to an application error."""
+    try:
+        return Settings()
+    except Exception as exc:
+        raise ConfigurationError(
+            "configuration is invalid; check CHESS_AI_* environment variables and .env"
+        ) from exc
+
+
+def _reject_main_chrome_profile(path: Path) -> None:
+    normalized = str(path).replace("\\", "/").lower()
+    forbidden_fragments = (
+        "google/chrome/user data",
+        "google/chrome/user data/",
+        "/chrome/user data",
+    )
+    if any(fragment in normalized for fragment in forbidden_fragments):
+        raise ValueError(
+            "browser.user_data_dir must be a dedicated profile, not the main Chrome profile"
+        )
+
+
+def _redact(value: Any) -> Any:
+    secret_tokens = ("password", "cookie", "token", "secret", "api_key", "authorization")
+    if isinstance(value, dict):
+        return {
+            key: "[redacted]" if any(token in str(key).lower() for token in secret_tokens)
+            else _redact(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact(item) for item in value]
+    return value

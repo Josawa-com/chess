@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+config.local.toml
+*.log
+
+# Runtime data (SQLite, screenshots, caches, emergency latch)
+data/
+!data/.gitkeep
+logs/
+*.db
+*.db-wal
+*.db-shm
+
+# Local engines (downloaded separately; never commit binaries)
+engines/stockfish/*
+!engines/stockfish/README.md
+!engines/stockfish/.gitkeep
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
