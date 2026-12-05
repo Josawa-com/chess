@@ -1,4 +1,4 @@
-"""Phase boundaries stay honest: no browser, engine, or mouse action is faked."""
+"""Phase boundaries stay honest: no false success for browser, engine, or mouse."""
 
 from __future__ import annotations
 
@@ -11,36 +11,34 @@ from chess_ai.browser.chrome_connector import ChromeConnector
 from chess_ai.contracts import ComponentState
 from chess_ai.core.config import BrowserSettings, EngineSettings, Settings
 from chess_ai.engine.stockfish_engine import StockfishEngine
-from chess_ai.errors import FeatureNotAvailableError
+from chess_ai.errors import (
+    BrowserNotRunningError,
+    FeatureNotAvailableError,
+)
 from chess_ai.execution.mouse_controller import WindowsMouseController
 
 
-async def test_browser_reports_not_configured_without_executable() -> None:
-    connector = ChromeConnector(BrowserSettings())
+async def test_browser_is_not_running_without_cdp(tmp_path: Path) -> None:
+    settings = BrowserSettings(
+        debug_port=9631,
+        connection_timeout_seconds=0.2,
+        request_timeout_seconds=0.2,
+    )
+    connector = ChromeConnector(settings, state_dir=tmp_path)
     status = await connector.status()
-    assert status.state is ComponentState.NOT_CONFIGURED
+    assert status.state in {ComponentState.NOT_RUNNING, ComponentState.NOT_CONFIGURED}
     assert status.phase == 2
-    assert "not implemented in Phase 1" in status.detail
 
 
-async def test_browser_reports_not_implemented_when_executable_exists(
-    tmp_path: Path,
-) -> None:
-    executable = tmp_path / "chrome.exe"
-    executable.write_bytes(b"not a real browser")
-    connector = ChromeConnector(BrowserSettings(chrome_executable=executable))
-    status = await connector.status()
-    assert status.state is ComponentState.NOT_IMPLEMENTED
-    assert status.details["chrome_executable"] == str(executable)
-
-
-async def test_browser_connect_is_explicitly_unavailable() -> None:
-    connector = ChromeConnector(BrowserSettings())
-    with pytest.raises(FeatureNotAvailableError):
+async def test_connect_without_running_chrome_is_explicit(tmp_path: Path) -> None:
+    settings = BrowserSettings(
+        debug_port=9632,
+        connection_timeout_seconds=0.2,
+        request_timeout_seconds=0.2,
+    )
+    connector = ChromeConnector(settings, state_dir=tmp_path)
+    with pytest.raises(BrowserNotRunningError):
         await connector.connect()
-    with pytest.raises(FeatureNotAvailableError):
-        await connector.list_tabs()
-    # Disconnect is safe because nothing was connected.
     await connector.disconnect()
 
 

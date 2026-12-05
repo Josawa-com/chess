@@ -1,6 +1,6 @@
 [project]
 name = "nexus-chess-ai"
-version = "0.1.0"
+version = "0.2.0"
 description = "NEXUS CHESS AI - local chess intelligence and browser observation system"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -44,6 +44,9 @@ addopts = "-ra --strict-markers"
 markers = [
     "integration: exercises multiple components together",
     "architecture: enforces dependency boundaries",
+    "browser: needs Chrome and Playwright; skipped when unavailable",
+    "live_chrome: launches a dedicated real Chrome process",
+    "performance: measures browser observation latency and throughput",
 ]
 
 [tool.ruff]
@@ -56,6 +59,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["B011"]
+"src/chess_ai/browser/mutation_monitor.py" = ["E501"]
+"src/chess_ai/browser/page_inspector.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

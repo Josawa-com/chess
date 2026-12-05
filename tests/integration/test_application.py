@@ -98,9 +98,12 @@ async def test_snapshot_reports_honest_component_states(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     application = create_application(settings)
     snapshot = await application.snapshot()
-    assert snapshot.phase == 1
+    assert snapshot.phase == 2
     assert snapshot.execution_mode == "disabled"
-    assert snapshot.browser.state is ComponentState.NOT_CONFIGURED
+    assert snapshot.browser.state in {
+        ComponentState.NOT_RUNNING,
+        ComponentState.NOT_CONFIGURED,
+    }
     assert snapshot.engine.state is ComponentState.NOT_CONFIGURED
 
 

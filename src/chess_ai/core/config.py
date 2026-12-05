@@ -24,21 +24,48 @@ def default_data_dir() -> Path:
     return Path.home() / ".local" / "share" / "NexusChessAI"
 
 
+def default_chrome_profile_dir() -> Path:
+    """Dedicated Chrome profile, separate from the user's main profile."""
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        return Path(local_app_data) / "NexusChess" / "ChromeProfile"
+    return Path.home() / ".local" / "share" / "NexusChess" / "ChromeProfile"
+
+
 class _StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class ObserverSettings(_StrictModel):
+    """Bounded MutationObserver behavior. Values are deliberately conservative."""
+
+    batch_interval_ms: int = Field(default=150, ge=25, le=2000)
+    max_events_per_batch: int = Field(default=50, ge=1, le=200)
+    queue_size: int = Field(default=500, ge=25, le=10_000)
+    dedupe_window_ms: int = Field(default=500, ge=0, le=10_000)
+    max_text_length: int = Field(default=160, ge=20, le=1000)
+    max_events_kept: int = Field(default=200, ge=10, le=2000)
+    max_events_per_second: int = Field(default=500, ge=10, le=5000)
+    include_iframes: bool = True
+    include_shadow_dom: bool = True
+
+
 class BrowserSettings(_StrictModel):
-    """Chrome/CDP configuration. Connection is implemented in Phase 2."""
+    """Chrome/CDP configuration for the managed browser."""
 
     chrome_executable: Path | None = None
     debug_host: Literal["127.0.0.1", "localhost", "::1"] = "127.0.0.1"
     debug_port: int = Field(default=9222, ge=1024, le=65535)
     user_data_dir: Path | None = None
+    headless: bool = False
     connection_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
+    startup_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
+    shutdown_timeout_seconds: float = Field(default=15.0, gt=0, le=60)
+    request_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
     page_load_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
     observation_mode: ObservationMode = "dom"
-    max_tabs: int = Field(default=8, ge=1, le=32)
+    max_tabs: int = Field(default=16, ge=1, le=32)
+    observer: ObserverSettings = Field(default_factory=ObserverSettings)
 
     @field_validator("chrome_executable", "user_data_dir", mode="before")
     @classmethod
@@ -53,7 +80,8 @@ class BrowserSettings(_StrictModel):
 
     @property
     def cdp_endpoint(self) -> str:
-        return f"http://{self.debug_host}:{self.debug_port}"
+        host = f"[{self.debug_host}]" if ":" in self.debug_host else self.debug_host
+        return f"http://{host}:{self.debug_port}"
 
 
 class EngineSettings(_StrictModel):
@@ -183,7 +211,7 @@ class Settings(BaseSettings):
         object.__setattr__(self, "data_dir", data_dir)
 
         browser = self.browser
-        user_data_dir = browser.user_data_dir or (data_dir / "chrome-profile")
+        user_data_dir = browser.user_data_dir or default_chrome_profile_dir()
         if not user_data_dir.is_absolute():
             user_data_dir = (Path.cwd() / user_data_dir).resolve()
         _reject_main_chrome_profile(user_data_dir)

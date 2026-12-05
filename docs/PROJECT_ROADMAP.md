@@ -1,6 +1,6 @@
 # NEXUS CHESS AI — Six-Phase Roadmap
 
-**Current status:** Phase 1 complete. Phase 2 has **not** started.
+**Current status:** Phase 1 and Phase 2 complete. Phase 3 has **not** started.
 
 Each phase has a hard exit gate. A later phase may not be used to hide a missing
 earlier result. Claims must be backed by source, tests, and recorded command
@@ -29,29 +29,30 @@ Deliverables:
 Exit gate: all Phase 1 tests and quality checks pass; CLI states limitations
 honestly; no browser, engine, or mouse action occurs.
 
-## Phase 2 — Chrome Integration & Browser Observer
+## Phase 2 — Chrome Integration & Browser Observer (complete)
 
 **Goal:** Connect to a dedicated Chrome instance over CDP and observe DOM changes
 without implementing chess logic.
 
-Planned work:
+Delivered:
 
-- launch Chrome with a dedicated user-data directory and loopback-only
-  `--remote-debugging-port`;
-- implement a real `BrowserConnector` using CDP (or Playwright `connect_over_cdp`
-  only if the CDP attachment is explicitly tested);
-- enumerate, select, and close tabs;
-- implement `BrowserObserver` and `PageInspector`;
-- read URL, title, DOM text, and interactive elements;
-- add opt-in DOM mutation observation with bounded event queues;
-- optional page screenshot path;
-- preserve untrusted-content labels and URL policy;
-- integration tests against a local HTTP fixture and a real dedicated Chrome.
+- Chrome discovery across common Windows locations and App Paths;
+- detached managed Chrome with a dedicated profile and loopback-only CDP;
+- persistent ownership registry with PID creation-time and executable checks;
+- Playwright `connect_over_cdp()` with health probe, reconnect, and crash state;
+- stable CDP target IDs and tab selection;
+- bounded page metadata/DOM/UI inspection;
+- real MutationObserver events with batching, dedupe, throttling, bounded queue,
+  statistics, navigation/close events, iframe and open-shadow best effort;
+- live Rich monitor plus `--seconds`, `--stats`, and `--stop`;
+- local-only fixtures, real Chrome integration tests, regressions, and measured
+  performance tests.
 
-Exit gate: a documented, reproducible CDP connection test against a dedicated
-Chrome profile; no main-profile use; no chess or mouse code.
+Exit gate met on Chrome 157.0.8103.81: CDP attach, tabs, page/DOM inspection,
+mutation events, observer shutdown, managed cleanup, and attached non-termination
+were executed. Details: `docs/PHASE_2_TEST_REPORT.md`.
 
-## Phase 3 — Chess Intelligence & Stockfish
+## Phase 3 — Chess Intelligence & Stockfish (not started)
 
 **Goal:** Convert an observed board into a validated chess position and analyze
 it locally.

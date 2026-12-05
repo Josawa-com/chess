@@ -7,81 +7,109 @@ phases to observe a chessboard in a browser, understand the position, analyze it
 with a local Stockfish engine, and execute moves only where automation is
 explicitly permitted.
 
-> **Current status: Phase 1 — Foundation & CLI.** The project does **not** connect
-> to Chrome, inspect a live DOM, detect chess pieces, run Stockfish, or move the
-> mouse yet. The commands report those limitations honestly.
+> **Current status: Phase 2 — Chrome Integration & Browser Observer.**
+> Managed Chrome, Playwright CDP attachment, tab enumeration, bounded page/DOM
+> inspection, and real-time MutationObserver events are implemented and tested.
+> Chess reasoning, Stockfish, computer vision, and mouse input are **not**
+> implemented yet.
 
 ## Safety and intended use
 
-- **Execution is disabled by default.**
-- Phase 1 contains no `SendInput` call and no browser launch.
-- The browser profile is a dedicated profile; using the main Chrome profile is
-  rejected by configuration validation.
-- CDP may only bind to loopback (`127.0.0.1`, `localhost`, or `::1`).
-- No passwords, cookies, or credentials belong in configuration or logs.
+- Read-only browser observation. Phase 2 never clicks, fills, submits, types, or
+  executes JavaScript that modifies the user's page.
+- Execution of chess moves remains disabled.
+- A dedicated Chrome profile is mandatory:
+  `%LOCALAPPDATA%\NexusChess\ChromeProfile`.
+- CDP binds to loopback only (`127.0.0.1`).
+- Managed Chrome is stopped only when NEXUS CHESS AI owns that exact PID.
+- Attached external Chrome is disconnected, never terminated.
+- Passwords, cookies, storage, authorization headers, form values, and network
+  traffic are not read or stored.
 - Engine assistance must only be used on local boards, test environments, or
   platforms/modes that explicitly allow it. Never use it to gain an unfair
   advantage against a human in a competitive game.
-- Local-only by design: no cloud AI API, no web dashboard, no desktop GUI.
+- No cloud AI API, web dashboard, or desktop GUI.
 
 ## Requirements
 
 - Windows 11
 - Python 3.12+
 - [uv](https://docs.astral.sh/uv/)
-- Google Chrome (optional in Phase 1; only detected, never launched)
-- Stockfish binary (optional in Phase 1; only detected, never started)
+- Google Chrome 136+ recommended (Chrome 157 tested)
+- Playwright (installed through the `browser` dependency group)
+- Stockfish binary (optional; Phase 3)
 
 ## Install
+
+Base project:
 
 ```powershell
 uv sync --python 3.12
 ```
 
-Heavy future dependencies are isolated in optional groups and are not installed
-by default:
+Phase 2 browser integration:
 
 ```powershell
-# Phase 2
 uv sync --group browser
+```
 
-# Phase 3
+No Playwright Chromium download is required: NEXUS connects to the installed
+Google Chrome executable over CDP. Optional later groups:
+
+```powershell
 uv sync --group chess
-
-# Phase 4
 uv sync --group perception
 ```
 
-These groups are declared in `[dependency-groups]` and are not installed by the
-default `uv sync`.
-
-## Run the CLI
+## Quick start
 
 ```powershell
-uv run chess-ai --help
-uv run chess-ai info
-uv run chess-ai doctor
-uv run chess-ai config show
-uv run chess-ai config show --json
+uv run chess-ai browser launch
 uv run chess-ai browser status
-uv run chess-ai engine status
-uv run chess-ai stop --reason "manual safety stop"
+uv run chess-ai browser tabs
+uv run chess-ai browser inspect
+uv run chess-ai browser observe --seconds 30
+uv run chess-ai browser stop
 ```
 
-### What each command does in Phase 1
+`browser observe` prints a live Rich monitor with page identity, bounded mutation
+events, queue/drop counters, and `VISUAL_INSPECTION_REQUIRED` for canvas boards.
+Press `Ctrl+C` to stop observing. Chrome is left running; use `browser stop` to
+terminate the managed instance.
+
+## CLI
 
 | Command | Real behaviour |
 | --- | --- |
-| `chess-ai --help` | Lists implemented commands. |
-| `chess-ai info` | Shows identity, phase, paths, and honest component states. |
-| `chess-ai doctor` | Starts the lifecycle, initializes SQLite, checks safety/configuration, and reports PASS/WARN/FAIL. |
-| `chess-ai config show` | Prints validated settings with secret-like keys redacted. |
-| `chess-ai browser status` | Checks the configured Chrome path and reports `NOT_CONFIGURED` / `NOT_IMPLEMENTED`; never connects. |
-| `chess-ai engine status` | Checks the configured Stockfish path and reports `NOT_CONFIGURED` / `NOT_IMPLEMENTED`; never starts a process. |
-| `chess-ai stop` | Writes a real persisted emergency-stop latch under the data directory. |
+| `chess-ai info` | Identity, phase, paths, component states. |
+| `chess-ai doctor` | Real lifecycle, SQLite, safety, Chrome/CDP readiness. |
+| `chess-ai config show [--json]` | Validated settings with secret-like keys redacted. |
+| `chess-ai browser launch` | Launch dedicated Chrome, verify CDP, list tabs. |
+| `chess-ai browser status [--json]` | Ownership, PID, endpoint, reachability, profile, selected tab. |
+| `chess-ai browser disconnect` | Close Playwright/CDP; never kill Chrome. |
+| `chess-ai browser stop` | Terminate only the owned Chrome process tree. |
+| `chess-ai browser tabs [--json]` | Stable CDP target IDs, URL, title, loading/selected state. |
+| `chess-ai browser select --tab <id>` | Persist a stable observation target without focusing it. |
+| `chess-ai browser inspect [--tab <id>]` | Metadata, structure, UI elements, canvas/visual warning. |
+| `chess-ai browser observe [--seconds N]` | Live MutationObserver output. |
+| `chess-ai browser observe --stats` | Last-known observer statistics from a separate process. |
+| `chess-ai browser observe --stop` | Request a running observer to stop. |
+| `chess-ai engine status` | Honest Stockfish configuration state; no engine launch. |
+| `chess-ai stop` | Emergency-stop latch. |
 
-The `stop` latch is intentionally cross-process: a later long-running app reads
-the same file. A malformed latch fails closed.
+If Chrome or the new browser group is missing, the CLI returns an actionable
+error rather than simulated success.
+
+## Chrome discovery
+
+Chrome is found from:
+
+1. `CHESS_AI_BROWSER__CHROME_EXECUTABLE`
+2. `%ProgramFiles%\Google\Chrome\Application\chrome.exe`
+3. `%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe`
+4. `%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe`
+5. Windows `App Paths\chrome.exe` registry entries
+6. `chrome.exe` on `PATH`
 
 ## Configuration
 
@@ -93,88 +121,82 @@ $env:CHESS_AI_DATA_DIR = "$env:LOCALAPPDATA\NexusChessAI"
 $env:CHESS_AI_BROWSER__CHROME_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 $env:CHESS_AI_BROWSER__DEBUG_HOST = "127.0.0.1"
 $env:CHESS_AI_BROWSER__DEBUG_PORT = "9222"
+$env:CHESS_AI_BROWSER__USER_DATA_DIR = "$env:LOCALAPPDATA\NexusChess\ChromeProfile"
+$env:CHESS_AI_BROWSER__HEADLESS = "false"
 $env:CHESS_AI_ENGINE__STOCKFISH_PATH = "$PWD\engines\stockfish\stockfish.exe"
 $env:CHESS_AI_EXECUTION__MOUSE_EXECUTION_MODE = "disabled"
 ```
 
-See [`.env.example`](.env.example). Important defaults:
+Important defaults:
 
-- `execution.mouse_execution_mode = disabled`
-- `browser.debug_host = 127.0.0.1`
-- `browser.user_data_dir = <data_dir>/chrome-profile`
-- main Chrome profile paths are rejected
-- `safety.emergency_stop_enabled = true`
+- execution disabled;
+- CDP host loopback only;
+- dedicated Chrome profile, never the main Chrome profile;
+- headful Chrome (set `HEADLESS=true` for automation);
+- read-only, bounded observation settings.
 
-Runtime state (SQLite, logs, emergency latch) goes to
-`%LOCALAPPDATA%\NexusChessAI` by default. Nothing sensitive is stored by Phase 1.
+See [`.env.example`](.env.example).
 
 ## Project structure
 
 ```text
 src/chess_ai/
-  main.py, __main__.py, version.py, errors.py, contracts.py, bootstrap.py
-  cli/            commands.py, terminal_ui.py, output.py
+  contracts.py, bootstrap.py, errors.py, version.py
+  cli/            commands.py, output.py, terminal_ui.py
   core/           config.py, orchestrator.py, state_machine.py, event_bus.py, logging.py
-  browser/        chrome_connector.py              (Phase 2 status boundary)
-  engine/         stockfish_engine.py              (Phase 3 status boundary)
+  browser/
+    chrome_connector.py, cdp_manager.py, browser_process.py, browser_registry.py
+    tab_manager.py, page_inspector.py, privacy.py, browser_models.py
+    dom_observer.py, mutation_monitor.py, observer_models.py, observer_control.py
+    observer_output.py
+  engine/         stockfish_engine.py              (Phase 3 boundary)
   execution/      mouse_controller.py              (Phase 4 safe placeholder)
   safety/         emergency_stop.py, execution_guard.py, permission_manager.py
   storage/        database.py
 tests/
-  unit/           config, lifecycle, events, contracts, safety, architecture
-  integration/    startup/shutdown, SQLite, CLI
-docs/             architecture, audit, roadmap, phase test report
-engines/stockfish/  local engine binaries (not committed)
-data/               runtime state marker; real data is git-ignored
-scripts/check.ps1   quality gate
+  unit/ integration/ performance/
+  fixtures/browser_observer/
+docs/
+engines/stockfish/
+scripts/check.ps1
 ```
 
-All major subsystem boundaries are defined as `Protocol` contracts in
-[`src/chess_ai/contracts.py`](src/chess_ai/contracts.py):
-
-`BrowserConnector`, `BrowserObserver`, `PageInspector`, `BoardObserver`,
-`ChessPositionProcessor`, `ChessEngine`, `MouseController`, `MoveExecutor`, and
-`ExecutionVerifier`.
-
-Concrete adapters are injected by
-[`src/chess_ai/bootstrap.py`](src/chess_ai/bootstrap.py). Core never imports a
-browser, engine, perception, chess, or execution implementation.
-
-## Quality checks
+## Verification
 
 ```powershell
 uv run ruff check src tests
 uv run mypy
 uv run pytest -q
+uv run pytest tests/performance -q -s
 ```
 
-or:
+The real browser tests use a local HTTP fixture bound to `127.0.0.1`, a dedicated
+temporary Chrome profile, and headless Chrome. They are skipped when Chrome or
+Playwright is unavailable, with the reason recorded by pytest.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/check.ps1
-```
-
-The architecture tests parse imports and fail on circular dependencies or
-forbidden boundaries (core → engine, engine → mouse, browser → chess rules).
+See [Phase 2 test report](docs/PHASE_2_TEST_REPORT.md) for actual evidence.
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Chrome integration](docs/CHROME_INTEGRATION.md)
+- [Browser observer](docs/BROWSER_OBSERVER.md)
+- [Browser security](docs/BROWSER_SECURITY.md)
 - [Reference repository audit](docs/REFERENCE_REPOSITORY_AUDIT.md)
 - [Six-phase roadmap](docs/PROJECT_ROADMAP.md)
-- [Phase 1 test report](docs/PHASE_1_TEST_REPORT.md)
+- [Phase 2 test report](docs/PHASE_2_TEST_REPORT.md)
 
 ## Roadmap
 
 | Phase | Name | Status |
 | --- | --- | --- |
 | 1 | Foundation & CLI | **Complete** |
-| 2 | Chrome Integration & Browser Observer | Not started |
+| 2 | Chrome Integration & Browser Observer | **Complete** |
 | 3 | Chess Intelligence & Stockfish | Not started |
 | 4 | Perception & Mouse Execution | Not started |
 | 5 | Autonomous Chess Loop | Not started |
 | 6 | Optimization & Release | Not started |
 
 The long-term performance target is **p95 under 5 seconds** from opponent-move
-detection to a verified system move. This is a Phase 6 test target, not a current
-claim.
+detection to a verified system move. This remains a Phase 6 test target, not a
+current claim.

@@ -1,47 +1,57 @@
 # NEXUS CHESS AI — Architecture
 
-Status: **Phase 1 — Foundation & CLI**. This document describes only what exists
-now and marks later-phase boundaries explicitly. Nothing here claims that Chrome,
-Stockfish, computer vision, or mouse execution is already integrated.
+Status: **Phase 2 — Chrome Integration & Browser Observer**.
+
+This document describes what exists now. Chess reasoning, Stockfish, computer
+vision, and mouse execution are still later phases.
 
 ## 1. System purpose
 
 NEXUS CHESS AI is a local Windows 11 terminal application for:
 
-1. observing a chessboard shown in an authorized browser environment;
+1. observing a chessboard in an authorized Chrome tab;
 2. translating the observation into a valid chess position;
 3. analyzing that position with a local Stockfish process;
 4. delivering and verifying a move only where automation is allowed;
 5. recording enough evidence to diagnose failures.
 
 The long-term performance target is p95 below 5 seconds from opponent-move
-detection to verified system move. That is a Phase 6 measurement target, not a
-Phase 1 result.
+detection to a verified system move. That is a Phase 6 target, not a current claim.
 
-## 2. Phase 1 scope
+## 2. Scope implemented
 
-Implemented:
+Phase 1 foundation remains intact:
 
-- validated Pydantic settings with environment overrides;
-- a real SQLite database with schema/version and an event log;
-- an explicit lifecycle state machine;
-- an async event bus with subscriber isolation;
-- structured file logging;
-- a persisted, fail-closed emergency-stop latch;
-- a central execution guard and capability scopes;
-- typed contracts for all major subsystems;
-- honest Chrome/CDP and Stockfish status boundaries;
-- a Typer/Rich CLI with real commands;
-- unit, integration, and executable architecture tests.
+- validated Pydantic settings;
+- SQLite lifecycle/event storage;
+- explicit application state machine;
+- async event bus and structured logging;
+- persisted emergency stop and execution guard;
+- nine subsystem contracts and fake adapters;
+- Typer/Rich CLI.
 
-Deliberately **not** implemented:
+Phase 2 adds:
 
-- Chrome launch or CDP attach;
-- tab selection, DOM reads, DOM mutation observation;
-- FEN parsing, board detection, piece recognition;
+- Chrome discovery across common Windows locations;
+- a dedicated managed Chrome process with loopback-only CDP;
+- persistent ownership state and safe PID/process-creation verification;
+- Playwright `connect_over_cdp()` attachment;
+- stable CDP target IDs for tabs;
+- tab enumeration, selection, and stale-tab handling;
+- bounded page/DOM/UI inspection;
+- real-time MutationObserver events with batching, dedupe, throttling, bounded
+  queues, statistics, page navigation/close events, iframe and open-shadow
+  best-effort support;
+- live Rich browser monitor;
+- cross-process observer stop/statistics control.
+
+Deliberately not implemented:
+
+- clicks, fills, form submission, typing, scrolling, or page mutation;
+- FEN generation, board/piece recognition, chess rules;
 - Stockfish process control or analysis;
-- Windows `SendInput`, mouse movement, move execution, or verification;
-- any GUI, web dashboard, MCP server, cloud API, or autonomous game loop.
+- Windows mouse input, move execution, or verification;
+- autonomous gameplay, GUI, web dashboard, MCP, or cloud AI.
 
 ## 3. Layer model
 
@@ -56,39 +66,118 @@ L1  CORE           orchestrator, state machine, event bus, config, logging
 L0  CONTRACTS      contracts.py  (Protocols + immutable data types)
                     ^
                     |
-    ADAPTERS       browser/chrome_connector.py
-                   engine/stockfish_engine.py
-                   execution/mouse_controller.py
+    ADAPTERS       browser/*  engine/*  execution/*
 ```
 
-`bootstrap.py` is the only composition root allowed to name concrete adapters.
-`core/` depends on contracts and cross-cutting services, never on browser, chess,
-engine, perception, execution, CLI, or bootstrap code.
+`bootstrap.py` is the only composition root that names concrete adapters. Core
+depends on contracts and cross-cutting services, never on browser, chess, engine,
+perception, execution, CLI, or bootstrap code.
 
-## 4. Interfaces
+## 4. Browser subsystem
 
-All interfaces live in `src/chess_ai/contracts.py` and are runtime-checkable
-`Protocol`s where useful:
+```text
+CLI
+  -> ChromeConnector
+       -> BrowserProcessManager -> ChromeLocator -> WindowsProcessInspector
+       -> BrowserRegistry (data/browser-state.json)
+       -> CDPManager -> Playwright connect_over_cdp
+       -> TabManager -> CDP target IDs
+       -> PageInspector
+       -> DOMObserver -> MutationMonitor -> JavaScript MutationObserver
+       -> ObserverControl (data/observer-state.json)
+```
 
-| Contract | Responsibility | Current implementation |
-| --- | --- | --- |
-| `BrowserConnector` | connection, status, tabs | honest Phase 2 status stub |
-| `BrowserObserver` | page observation | test fake only |
-| `PageInspector` | DOM/page metadata | test fake only |
-| `BoardObserver` | raw board observation | test fake only |
-| `ChessPositionProcessor` | observation → validated FEN | test fake only |
-| `ChessEngine` | local analysis | honest Phase 3 status stub |
-| `MouseController` | pointer delivery | safe Phase 4 placeholder |
-| `MoveExecutor` | approved move → actions | test fake only |
-| `ExecutionVerifier` | before/after board verification | test fake only |
+### 4.1 Chrome discovery
 
-The fake adapters in `tests/fakes.py` prove that every contract can be exercised
-without a browser, Stockfish, or real input. Startup tests inject fakes through
-`PlatformComponents`.
+`ChromeLocator` checks the configured path, Program Files, Program Files (x86),
+Local AppData, Windows `App Paths`, and `PATH`. A configured-but-missing path is
+an error rather than silently falling through.
 
-## 5. Lifecycle
+### 4.2 Managed Chrome
 
-States:
+The launched command is minimal:
+
+```text
+chrome.exe
+  --remote-debugging-port=<configured>
+  --remote-debugging-address=127.0.0.1
+  --user-data-dir=<dedicated profile>
+  --no-first-run
+  --no-default-browser-check
+  [--headless=new]
+  about:blank
+```
+
+The process is detached so separate CLI invocations can inspect it. Ownership is
+written to the registry before waiting for CDP, ensuring an interrupted launch
+can still be cleaned up by PID. Unsafe arguments such as
+`--remote-allow-origins=*`, `--disable-web-security`, and `--no-sandbox` are
+rejected.
+
+### 4.3 Ownership
+
+`BrowserOwnership` is `MANAGED`, `ATTACHED`, or `NONE`.
+
+- `browser stop` requires `MANAGED`, a matching PID creation time, and a matching
+  executable path. It terminates only that process tree.
+- `ATTACHED` browsers are disconnected but never terminated.
+- No code kills processes by the name `chrome.exe`.
+- A stale managed registry is cleared only after process identity is checked.
+
+### 4.4 CDP and tabs
+
+`CDPManager` probes `http://127.0.0.1:<port>/json/version`, validates the returned
+`ws://` debugger URL, and uses Playwright `chromium.connect_over_cdp()`.
+
+Tab identity comes from CDP `Target.getTargetInfo().targetId`, not list index.
+Selection is persisted by target ID and revalidated before use. Selecting a tab
+does not call `bring_to_front` or navigate it.
+
+`browser.close()` on a CDP-connected Playwright Browser disconnects the client;
+it does not terminate Chrome.
+
+### 4.5 Page inspection
+
+`PageInspector` executes one bounded, read-only JavaScript function and returns:
+
+- metadata: URL/title/viewport/document size/ready state/counts;
+- structure: elements, interactive elements, frames, canvases, SVGs, buttons,
+  links, headings, images, inputs, tables, dialogs, landmarks;
+- bounded element summaries: tag, selector, id, classes, safe data/ARIA
+  attributes, role, accessible name, bounds, visibility, short text;
+- canvas geometry and `VISUAL_INSPECTION_REQUIRED`;
+- truncation and untrusted-content warnings.
+
+No HTML source, password fields, input values, cookies, storage, headers, or
+network traffic are read. URLs are redacted before display.
+
+## 5. Real-time DOM observer
+
+`MutationMonitor` exposes a function through Playwright and installs a
+MutationObserver in every accessible frame. It observes childList, attributes,
+and characterData, including open shadow roots. The JavaScript side batches
+mutations on a timer and caps pending events.
+
+`DOMObserver` adds a bounded asyncio queue, duplicate suppression, per-second
+throttling, event normalization, statistics, and Playwright page events.
+
+Event types:
+
+```text
+DOM_CHANGE
+ELEMENT_ADDED
+ELEMENT_REMOVED
+ATTRIBUTE_CHANGED
+TEXT_CHANGED
+PAGE_NAVIGATED
+PAGE_CLOSED
+OBSERVER_ERROR
+```
+
+Every event is a summary, never full HTML. Values are length-bounded and
+sensitive attribute names are redacted.
+
+## 6. Lifecycle
 
 ```text
 STOPPED -> INITIALIZING -> READY -> STOPPING -> STOPPED
@@ -97,102 +186,75 @@ STOPPED -> INITIALIZING -> READY -> STOPPING -> STOPPED
                  ERROR <----+---------> ERROR
 ```
 
-- `Application.start()` configures logging, creates runtime directories,
-  initializes SQLite, subscribes the event recorder, and publishes `app.ready`.
-- Startup failure transitions to `ERROR`, closes the database, publishes
-  `app.error`, and raises a safe application error.
-- `Application.stop()` publishes shutdown events, calls browser/engine shutdown
-  contracts, unsubscribes persistence, closes SQLite, and enters `STOPPED`.
-- `stop()` is idempotent.
-- Browser and engine are never started during application startup in Phase 1.
+Application startup initializes logging, directories, SQLite, and events. It
+does **not** launch Chrome. Browser lifecycle is commanded explicitly through
+the CLI.
 
-## 6. Execution safety
+Application shutdown disconnects browser/engine contracts. It does not terminate
+managed Chrome, so a subsequent CLI command can inspect it; `browser stop` is the
+explicit termination path.
 
-Every future mutating action must pass `ExecutionGuard`.
+## 7. Execution safety
 
-```text
-emergency latch?      -> deny emergency_stop_active
-mode = disabled?      -> deny execution_disabled
-mode = dry_run?       -> allow planning only, no OS input
-permission missing?   -> deny permission_denied
-Phase < 4?            -> deny not_implemented
-otherwise             -> allow
-```
+Every future mutating action must pass `ExecutionGuard`. In Phase 2 all mouse
+actions remain blocked by configuration and phase boundary. The placeholder
+`WindowsMouseController` still contains no Win32 input call.
 
-The Phase 1 placeholder `WindowsMouseController` contains no Win32 call at all.
-This makes "execution disabled" a structural property, not just a CLI message.
+## 8. Configuration
 
-Emergency stop is a JSON latch under the data directory. It is shared between
-the short-lived CLI and future long-running processes. A malformed latch is read
-as engaged (fail closed). The latch never stores credentials.
-
-## 7. Configuration
-
-`Settings` is a Pydantic Settings model. Precedence is:
+Pydantic Settings precedence:
 
 ```text
-defaults  <  .env  <  environment variables
+defaults < .env < environment variables
 ```
 
-Nested environment variables use `CHESS_AI_<SECTION>__<FIELD>`, for example:
+Nested environment variables use `CHESS_AI_<SECTION>__<FIELD>`. Defaults include:
 
-```text
-CHESS_AI_BROWSER__DEBUG_PORT=9222
-CHESS_AI_ENGINE__THREADS=2
-CHESS_AI_EXECUTION__MOUSE_EXECUTION_MODE=disabled
-```
+- execution disabled;
+- CDP host loopback only;
+- dedicated profile at `%LOCALAPPDATA%\NexusChess\ChromeProfile`;
+- headful Chrome;
+- bounded observer batch/queue/dedupe/text limits;
+- unknown fields rejected.
 
-Safety validation enforces:
+## 9. Events, storage, logging
 
-- execution defaults to `disabled`;
-- CDP host is loopback only;
-- the Chrome user-data directory is dedicated, not the main profile;
-- unknown config fields are rejected;
-- no secret material is part of the schema or `config show` output.
-
-## 8. Storage
-
-Phase 1 uses SQLite through the standard library. Short-lived connections are
-opened per operation behind an async wrapper.
-
-```text
-schema_meta(key, value)
-event_log(id, occurred_at, event, payload_json)
-```
-
-`event_log` stores lifecycle and health evidence. Game-history and analysis
-tables belong to later phases and are intentionally not created yet.
-
-## 9. Events and logging
-
-- `EventBus` publishes synchronously in-order to subscribers.
-- Wildcards use `fnmatch`.
-- A failing subscriber is logged and isolated; it cannot fail the publisher.
-- History is bounded in memory.
-- The application subscribes a persistence handler after SQLite initialization.
-- JSON logs go to `<data_dir>/logs/chess-ai.log` by default; console logging is
-  opt-in to keep CLI output readable.
+- SQLite stores application lifecycle events under `<data_dir>/chess-ai.db`.
+- Browser registry lives at `<data_dir>/browser-state.json`.
+- Observer control/statistics live at `<data_dir>/observer-state.json`.
+- Structured JSON logs go to `<data_dir>/logs/chess-ai.log`.
+- Browser page content is not written to logs.
 
 ## 10. Dependency rules enforced by tests
 
-`tests/unit/test_architecture.py` parses the AST and checks:
+`tests/unit/test_architecture.py` parses imports and checks:
 
 1. no circular module imports;
 2. `core` does not import browser/engine/perception/chess/execution/CLI/bootstrap;
-3. `engine` does not import execution or browser code (no mouse control);
+3. `engine` does not import execution or browser code;
 4. `browser` does not import chess rules or engine code;
 5. `execution` does not import chess strategy or engine code;
 6. `contracts.py` depends on no other application subsystem.
 
-## 11. Phase boundaries
+## 11. Known limits
+
+- Canvas contents are visual-only; DOM inspection cannot read pixels.
+- Closed shadow roots are not observable.
+- Cross-origin iframe observation is best-effort and depends on browser/Playwright
+  access boundaries.
+- Cross-process stop/statistics are cooperative files, not a network control
+  channel.
+- Headless Chrome is supported for testing; default user operation is headful.
+- Performance numbers in the Phase 2 report measure the Python observer process,
+  not Chrome's full process-tree CPU.
+
+## 12. Phase boundaries
 
 | Phase | Architecture change |
 | --- | --- |
-| 2 | Implement `ChromeConnector` over CDP; add page observer/inspector; no chess rules |
-| 3 | Implement board position processor and Stockfish engine; no mouse |
-| 4 | Implement perception + guarded mouse executor + verifier |
-| 5 | Compose observation/analysis/execution into a bounded autonomous loop |
-| 6 | Benchmark, harden, package, and document release metrics |
-
-No later-phase module should be able to bypass `ExecutionGuard` or the contract
-boundaries described above.
+| 1 | Foundation, CLI, safety, storage, contracts |
+| 2 | CDP, tabs, page inspection, MutationObserver |
+| 3 | Board-to-FEN and Stockfish, still no mouse |
+| 4 | Perception and guarded mouse execution |
+| 5 | Bounded autonomous loop |
+| 6 | Optimization, release, p95 proof |

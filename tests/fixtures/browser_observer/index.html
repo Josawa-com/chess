@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>NEXUS Local Chess Test</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #f6f7fb; color: #111; }
+    nav { margin-bottom: 16px; }
+    .board { display: grid; grid-template-columns: repeat(8, 52px); width: 416px; border: 2px solid #333; }
+    .square { width: 52px; height: 52px; position: relative; display: flex; align-items: center; justify-content: center; }
+    .square.light { background: #f0d9b5; }
+    .square.dark { background: #b58863; }
+    .piece { font-size: 34px; cursor: default; user-select: none; }
+    .panel { margin: 18px 0; padding: 12px; background: white; border: 1px solid #ddd; }
+    .hidden { display: none; }
+    canvas, svg { border: 1px solid #777; margin: 8px; }
+    iframe { width: 430px; height: 260px; border: 1px solid #777; }
+    table { border-collapse: collapse; margin: 8px 0; }
+    td, th { border: 1px solid #999; padding: 6px; }
+  </style>
+</head>
+<body>
+  <nav aria-label="Primary navigation">
+    <a href="/index.html">Home</a>
+    <a href="/nav.html">Navigation target</a>
+    <button id="add-piece" type="button">Add piece</button>
+    <button id="remove-piece" type="button">Remove piece</button>
+    <button id="mutate-piece" type="button">Mutate piece</button>
+    <button id="change-text" type="button">Change text</button>
+  </nav>
+
+  <main>
+    <h1>Local Chess Fixture</h1>
+    <p id="status" role="status">fixture ready</p>
+
+    <section aria-label="HTML chess board">
+      <div id="board" class="board" role="grid" aria-label="Chess board"></div>
+    </section>
+
+    <section class="panel" aria-label="Sensitive test controls">
+      <label for="secret-password">Password</label>
+      <input id="secret-password" type="password" value="super-secret-password" placeholder="Never read me">
+      <label for="player-name">Player name</label>
+      <input id="player-name" type="text" value="Visible Player">
+      <div id="secret-holder" data-auth-token="data-secret-token">Sensitive area</div>
+    </section>
+
+    <section class="panel" aria-label="Canvas board">
+      <h2>Canvas-only board</h2>
+      <canvas id="board-canvas" width="320" height="320"></canvas>
+    </section>
+
+    <section class="panel" aria-label="SVG board">
+      <h2>SVG board</h2>
+      <svg id="svg-board" width="320" height="320" viewBox="0 0 320 320" role="img" aria-label="SVG chess board">
+        <rect width="320" height="320" fill="#f0d9b5"></rect>
+        <rect x="40" y="40" width="40" height="40" fill="#b58863"></rect>
+        <circle cx="60" cy="60" r="16" fill="#111"></circle>
+      </svg>
+    </section>
+
+    <section class="panel" aria-label="Widgets">
+      <h2>Widgets</h2>
+      <table id="moves-table"><caption>Move table</caption><tbody><tr><th>Move</th></tr><tr><td>e2e4</td></tr></tbody></table>
+      <dialog id="sample-dialog" open>Example dialog</dialog>
+      <button type="button" aria-label="Example action">Example action</button>
+    </section>
+
+    <section class="panel" aria-label="Open shadow DOM board">
+      <h2>Open shadow root</h2>
+      <div id="open-shadow-host"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Iframe board</h2>
+      <iframe id="chess-frame" src="/iframe.html" title="Iframe chess fixture"></iframe>
+    </section>
+  </main>
+
+  <script>
+    const PIECES = { wK: '♔', wQ: '♕', wR: '♖', bK: '♚', bQ: '♛', bR: '♜' };
+    const FILES = ['a','b','c','d','e','f','g','h'];
+    const board = document.getElementById('board');
+
+    function buildBoard() {
+      board.innerHTML = '';
+      for (let rank = 8; rank >= 1; rank -= 1) {
+        for (let file = 0; file < 8; file += 1) {
+          const square = document.createElement('div');
+          const name = FILES[file] + rank;
+          square.className = 'square ' + ((file + rank) % 2 === 0 ? 'light' : 'dark');
+          square.dataset.square = name;
+          square.setAttribute('role', 'gridcell');
+          square.setAttribute('aria-label', 'Square ' + name);
+          board.appendChild(square);
+        }
+      }
+    }
+
+    function addPiece(squareName, pieceCode) {
+      const square = document.querySelector('[data-square="' + squareName + '"]');
+      if (!square) throw new Error('Unknown square ' + squareName);
+      const existing = square.querySelector('.piece');
+      if (existing) existing.remove();
+      const piece = document.createElement('span');
+      piece.className = 'piece';
+      piece.dataset.piece = pieceCode;
+      piece.dataset.square = squareName;
+      piece.setAttribute('aria-label', pieceCode + ' on ' + squareName);
+      piece.textContent = PIECES[pieceCode] || '?';
+      square.appendChild(piece);
+      return piece;
+    }
+
+    function removePiece(squareName) {
+      const piece = document.querySelector('[data-square="' + squareName + '"] .piece');
+      if (piece) piece.remove();
+      return Boolean(piece);
+    }
+
+    function movePiece(from, to) {
+      const piece = document.querySelector('[data-square="' + from + '"] .piece');
+      const target = document.querySelector('[data-square="' + to + '"]');
+      if (!piece || !target) return false;
+      piece.dataset.square = to;
+      piece.setAttribute('aria-label', (piece.dataset.piece || 'piece') + ' on ' + to);
+      target.appendChild(piece);
+      return true;
+    }
+
+    function mutatePiece(squareName, nextCode) {
+      const piece = document.querySelector('[data-square="' + squareName + '"] .piece');
+      if (!piece) return false;
+      piece.dataset.piece = nextCode;
+      piece.setAttribute('aria-label', nextCode + ' on ' + squareName);
+      piece.classList.toggle('promoted');
+      return true;
+    }
+
+    function changeText() {
+      const status = document.getElementById('status');
+      status.textContent = 'mutation ' + new Date().toISOString();
+      return status.textContent;
+    }
+
+    buildBoard();
+    addPiece('e2', 'wQ');
+    addPiece('e7', 'bK');
+    addPiece('a1', 'wR');
+
+    const canvas = document.getElementById('board-canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#f0d9b5';
+    ctx.fillRect(0, 0, 320, 320);
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(80, 80, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    const shadowHost = document.getElementById('open-shadow-host');
+    const shadow = shadowHost.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<div class="shadow-board" data-square="shadow-a1"><button id="shadow-button">shadow button</button></div>';
+
+    const closedHost = document.createElement('div');
+    closedHost.id = 'closed-shadow-host';
+    document.body.appendChild(closedHost);
+    closedHost.attachShadow({ mode: 'closed' }).innerHTML = '<p>closed shadow content is not observable</p>';
+
+    localStorage.setItem('auth_token', 'secret-local-storage-token');
+    document.cookie = 'sessionid=secret-cookie-value; path=/';
+
+    document.getElementById('add-piece').addEventListener('click', () => addPiece('d4', 'wK'));
+    document.getElementById('remove-piece').addEventListener('click', () => removePiece('a1'));
+    document.getElementById('mutate-piece').addEventListener('click', () => mutatePiece('e2', 'bQ'));
+    document.getElementById('change-text').addEventListener('click', changeText);
+
+    window.nexusFixture = {
+      addPiece, removePiece, movePiece, mutatePiece, changeText,
+      addSquare: (name) => {
+        const square = document.createElement('div');
+        square.className = 'square light';
+        square.dataset.square = name;
+        square.setAttribute('aria-label', 'Square ' + name);
+        document.getElementById('board').appendChild(square);
+        return true;
+      },
+      shadowMutate: () => {
+        const button = shadow.getElementById('shadow-button');
+        button.dataset.piece = 'wQ';
+        button.textContent = 'shadow mutated';
+        return true;
+      }
+    };
+  </script>
+</body>
+</html>

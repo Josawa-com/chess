@@ -13,6 +13,11 @@ from chess_ai.safety.permission_manager import PermissionManager
 from chess_ai.storage.database import Database
 
 
+def create_browser_connector(settings: Settings | None = None) -> ChromeConnector:
+    resolved = settings or load_settings()
+    return ChromeConnector(resolved.browser, state_dir=resolved.data_dir)
+
+
 def create_application(
     settings: Settings | None = None,
     *,
@@ -29,7 +34,7 @@ def create_application(
             emergency_stop=emergency,
             permissions=permissions,
             execution_guard=ExecutionGuard(resolved, emergency, permissions),
-            browser=ChromeConnector(resolved.browser),
+            browser=create_browser_connector(resolved),
             engine=StockfishEngine(resolved.engine),
         )
     return Application(resolved, components, event_bus=event_bus or EventBus())

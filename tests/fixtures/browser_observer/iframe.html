@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Iframe Chess Fixture</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 8px; }
+  .mini { display: flex; gap: 4px; }
+  .cell { width: 32px; height: 32px; background: #f0d9b5; border: 1px solid #999; }
+</style></head>
+<body>
+  <h3>Iframe board</h3>
+  <div class="mini" id="iframe-board">
+    <div class="cell" data-square="a1"></div>
+    <div class="cell" data-square="b1"></div>
+    <div class="cell" data-square="c1"></div>
+  </div>
+  <button id="iframe-mutate" type="button">Mutate iframe</button>
+  <script>
+    const cell = document.querySelector('[data-square="a1"]');
+    cell.dataset.piece = 'wK';
+    cell.setAttribute('aria-label', 'wK on a1');
+    window.iframeMutate = () => {
+      cell.dataset.piece = 'bQ';
+      cell.setAttribute('aria-label', 'bQ on a1');
+      cell.textContent = '♛';
+      return true;
+    };
+  </script>
+</body>
+</html>

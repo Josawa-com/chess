@@ -21,7 +21,10 @@ def test_safe_defaults(tmp_path: Path) -> None:
     assert settings.execution.mouse_execution_mode == "disabled"
     assert settings.browser.debug_host == "127.0.0.1"
     assert settings.browser.debug_port == 9222
-    assert settings.browser.user_data_dir == (tmp_path / "data" / "chrome-profile").resolve()
+    assert settings.browser.user_data_dir is not None
+    assert "ChromeProfile" in str(settings.browser.user_data_dir)
+    assert settings.browser.headless is False
+    assert settings.browser.observer.batch_interval_ms == 150
     assert settings.safety.emergency_stop_enabled is True
     assert str(settings.database_path).endswith("chess-ai.db")
     assert settings.engine.stockfish_path is None
@@ -29,7 +32,9 @@ def test_safe_defaults(tmp_path: Path) -> None:
 
 def test_user_data_dir_is_dedicated_by_default(tmp_path: Path) -> None:
     settings = Settings(data_dir=tmp_path / "data")
-    assert "chrome-profile" in str(settings.browser.user_data_dir)
+    assert settings.browser.user_data_dir is not None
+    assert "NexusChess" in str(settings.browser.user_data_dir)
+    assert "ChromeProfile" in str(settings.browser.user_data_dir)
 
 
 def test_main_chrome_profile_is_rejected(tmp_path: Path) -> None:

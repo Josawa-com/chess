@@ -21,8 +21,17 @@ class ComponentState(StrEnum):
     AVAILABLE = "available"
     NOT_CONFIGURED = "not_configured"
     NOT_IMPLEMENTED = "not_implemented"
+    NOT_RUNNING = "not_running"
     DISABLED = "disabled"
     ERROR = "error"
+
+
+class BrowserOwnership(StrEnum):
+    """Who is responsible for the lifetime of a Chrome process."""
+
+    MANAGED = "managed"
+    ATTACHED = "attached"
+    NONE = "none"
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,37 +50,109 @@ class ComponentStatus:
 
 
 @dataclass(frozen=True, slots=True)
-class BrowserTabInfo:
-    """A browser tab known to the connector."""
+class BrowserTab:
+    """A browser tab with a stable CDP target identifier."""
 
     tab_id: str
     url: str
     title: str
-    active: bool = False
+    is_selected: bool = False
+    is_closed: bool = False
+    is_loading: bool | None = None
+
+
+# Backward-compatible name used by the Phase 1 contract tests.
+BrowserTabInfo = BrowserTab
 
 
 @dataclass(frozen=True, slots=True)
-class DomElement:
-    """Read-only DOM element snapshot."""
+class DOMElementSummary:
+    """Bounded, privacy-filtered summary of one DOM element."""
 
     ref: str
-    role: str
-    name: str
     tag: str
-    attributes: Mapping[str, str] = field(default_factory=dict)
+    selector: str
+    element_id: str = ""
+    classes: Sequence[str] = field(default_factory=tuple)
+    data_attributes: Mapping[str, str] = field(default_factory=dict)
+    aria_attributes: Mapping[str, str] = field(default_factory=dict)
+    role: str = ""
+    input_type: str = ""
+    accessible_name: str = ""
     bounds: tuple[int, int, int, int] | None = None
+    visible: bool = True
+    text: str = ""
+
+
+# Backward-compatible alias for code written against Phase 1.
+DomElement = DOMElementSummary
+
+
+@dataclass(frozen=True, slots=True)
+class PageMetadata:
+    """Basic page and viewport metadata."""
+
+    url: str
+    title: str
+    viewport_width: int = 0
+    viewport_height: int = 0
+    document_width: int = 0
+    document_height: int = 0
+    ready_state: str = "unknown"
+    element_count: int = 0
+    iframe_count: int = 0
+    canvas_count: int = 0
+    svg_count: int = 0
+    button_count: int = 0
+    link_count: int = 0
+    heading_count: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class PageStructureSummary:
+    """Bounded structural summary used for UI understanding."""
+
+    total_elements: int = 0
+    interactive_elements: int = 0
+    iframes: int = 0
+    canvases: int = 0
+    svgs: int = 0
+    buttons: int = 0
+    links: int = 0
+    headings: int = 0
+    images: int = 0
+    inputs: int = 0
+    tables: int = 0
+    dialogs: int = 0
+    navigation_landmarks: int = 0
+    main_landmarks: int = 0
+    visual_inspection_required: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class CanvasSummary:
+    """Canvas geometry. Contents cannot be read through the DOM."""
+
+    selector: str
+    width: int
+    height: int
+    bounds: tuple[int, int, int, int] | None = None
+    visual_inspection_required: bool = True
 
 
 @dataclass(frozen=True, slots=True)
 class PageSnapshot:
-    """Read-only observation of a page. Content is untrusted data."""
+    """Read-only observation of a page. All page content is untrusted."""
 
     tab_id: str
     url: str
     title: str
-    html: str = ""
+    metadata: PageMetadata | None = None
+    structure: PageStructureSummary | None = None
+    elements: Sequence[DOMElementSummary] = field(default_factory=tuple)
+    canvases: Sequence[CanvasSummary] = field(default_factory=tuple)
     text: str = ""
-    elements: Sequence[DomElement] = field(default_factory=tuple)
+    warnings: Sequence[str] = field(default_factory=lambda: ("untrusted_content",))
     captured_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     truncated: bool = False
 
@@ -137,17 +218,19 @@ class VerificationResult:
 
 @runtime_checkable
 class BrowserConnector(Protocol):
-    """Own a Chrome/CDP connection. Phase 2 implementation target."""
+    """Own a Chrome/CDP connection and expose stable tab selection."""
 
     async def status(self) -> ComponentStatus: ...
 
     async def connect(self) -> None: ...
 
+    async def reconnect(self) -> None: ...
+
     async def disconnect(self) -> None: ...
 
-    async def list_tabs(self) -> Sequence[BrowserTabInfo]: ...
+    async def list_tabs(self) -> Sequence[BrowserTab]: ...
 
-    async def select_tab(self, tab_id: str) -> BrowserTabInfo: ...
+    async def select_tab(self, tab_id: str) -> BrowserTab: ...
 
 
 @runtime_checkable

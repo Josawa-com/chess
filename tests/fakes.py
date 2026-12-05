@@ -10,10 +10,10 @@ from datetime import UTC, datetime
 
 from chess_ai.contracts import (
     BoardObservation,
-    BrowserTabInfo,
+    BrowserTab,
     ComponentState,
     ComponentStatus,
-    DomElement,
+    DOMElementSummary,
     EngineAnalysis,
     ExecutionResult,
     MoveCommand,
@@ -40,15 +40,24 @@ class FakeBrowserConnector:
         self.connected = True
         self.actions.append("connect")
 
+    async def reconnect(self) -> None:
+        self.connected = True
+        self.actions.append("reconnect")
+
     async def disconnect(self) -> None:
         self.connected = False
         self.actions.append("disconnect")
 
-    async def list_tabs(self) -> Sequence[BrowserTabInfo]:
-        return (BrowserTabInfo(tab_id="tab1", url="https://example.test", title="Fake"),)
+    async def list_tabs(self) -> Sequence[BrowserTab]:
+        return (BrowserTab(tab_id="tab1", url="https://example.test", title="Fake"),)
 
-    async def select_tab(self, tab_id: str) -> BrowserTabInfo:
-        return BrowserTabInfo(tab_id=tab_id, url="https://example.test", title="Fake", active=True)
+    async def select_tab(self, tab_id: str) -> BrowserTab:
+        return BrowserTab(
+            tab_id=tab_id,
+            url="https://example.test",
+            title="Fake",
+            is_selected=True,
+        )
 
 
 class FakeBrowserObserver:
@@ -67,7 +76,15 @@ class FakePageInspector:
             tab_id=tab_id or "tab1",
             url="https://example.test",
             title="Fake",
-            elements=(DomElement(ref="e1", role="button", name="Go", tag="button"),),
+            elements=(
+                DOMElementSummary(
+                    ref="e1",
+                    role="button",
+                    accessible_name="Go",
+                    tag="button",
+                    selector="#go",
+                ),
+            ),
         )
 
 

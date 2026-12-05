@@ -67,3 +67,45 @@ class StorageError(ChessAIError):
     """SQLite initialization or access failed."""
 
     code = "storage_error"
+
+
+class ChromeNotFoundError(ChessAIError):
+    """No usable Chrome executable could be found."""
+
+    code = "chrome_not_found"
+
+
+class BrowserLaunchError(ChessAIError):
+    """The managed Chrome process could not be launched."""
+
+    code = "browser_launch_error"
+
+
+class BrowserConnectionError(ChessAIError):
+    """A CDP or Playwright connection failed."""
+
+    code = "browser_connection_error"
+
+
+class BrowserNotRunningError(ChessAIError):
+    """No reachable CDP endpoint is available."""
+
+    code = "browser_not_running"
+
+
+class BrowserOwnershipError(ChessAIError):
+    """An operation would touch a browser the application does not own."""
+
+    code = "browser_ownership_error"
+
+
+class InvalidTabError(ChessAIError):
+    """A tab identifier is missing, malformed, or no longer valid."""
+
+    code = "invalid_tab"
+
+
+class ObserverError(ChessAIError):
+    """The DOM observer could not start or continue safely."""
+
+    code = "observer_error"

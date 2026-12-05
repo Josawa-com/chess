@@ -10,6 +10,11 @@ followed by source, test, documentation, configuration, and git metadata review.
 The reference repository was **not** cloned into the new project, added as a
 submodule, installed as a dependency, or modified.
 
+> **Post-audit status:** Phase 2 subsequently implemented independent CDP,
+> tab, page-inspection, and MutationObserver support. See
+> `docs/PHASE_2_TEST_REPORT.md`. This audit remains the historical basis for that
+> work and does not claim the reference project had working CDP attach.
+
 ## 1. License and reuse decision
 
 - No `LICENSE` file exists at the repository root.
