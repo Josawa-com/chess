@@ -1,6 +1,6 @@
 # NEXUS CHESS AI — Six-Phase Roadmap
 
-**Current status:** Phases 1-4 complete. Phase 5 has **not** started.
+**Current status:** Phases 1-5 complete. Phase 6 has **not** started.
 
 Each phase has a hard exit gate. A later phase may not be used to hide a missing
 earlier result. Claims must be backed by source, tests, and recorded command
@@ -100,23 +100,27 @@ Exit gate met: real MSS capture, real OpenCV recognition, and one real authorize
 `e2e4` `SendInput` move were verified on the local fixture. Mock tests separately
 prove that disabled/stopped execution cannot reach a real backend.
 
-## Phase 5 — Autonomous Chess Loop
+## Phase 5 — Autonomous Chess Orchestration & Game Loop (complete)
 
 **Goal:** Compose observation, position validation, analysis, execution, and
 verification into a bounded loop.
 
-Planned work:
+Delivered:
 
-- opponent-move detection;
-- state transition and turn ownership rules;
-- analysis budget and cancellation;
-- move selection policy with explicit legal-move validation;
-- execution verification and recovery on mismatch;
-- local-only session logs and termination conditions;
-- opt-in platform allowlist; no stealth or anti-detection behavior.
+- explicit 19-state game state machine with a validated transition map;
+- player-color resolution from configuration/orientation, never king/queen;
+- event-driven opponent detection and two-observation stability confirmation;
+- FEN reconciliation and stale-analysis cancellation;
+- persistent Stockfish analysis with legal validation and position IDs;
+- loopback-only execution authorization and post-move verification;
+- session/analysis/execution locks, idempotency keys, and pending action registry;
+- pause/resume/stop/emergency-stop and bounded recovery;
+- SQLite session, event, and move persistence plus checkpoints;
+- real white, black, in-progress, checkmate, CLI, 50-cycle, and performance tests.
 
-Exit gate: end-to-end run on an authorized local test board with reproducible
-evidence and a hard stop path. Human-competitive play remains prohibited.
+Exit gate met: real authorized local-fixture sessions executed and verified
+engine moves for white and black flows, persisted history, and stopped safely.
+Human-competitive play remains prohibited.
 
 ## Phase 6 — Optimization & Release
 

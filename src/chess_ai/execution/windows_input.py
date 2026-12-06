@@ -86,16 +86,20 @@ class SendInputBackend:
     def move_to(self, x: int, y: int) -> None:
         self._require_windows()
         nx, ny = self._normalize(x, y)
-        self._send(
-            self._mouse(
-                nx,
-                ny,
-                MOUSEEVENTF_MOVE
-                | MOUSEEVENTF_ABSOLUTE
-                | MOUSEEVENTF_VIRTUALDESK
-                | MOUSEEVENTF_MOVE_NOCOALESCE,
-            )
+        move = self._mouse(
+            nx,
+            ny,
+            MOUSEEVENTF_MOVE
+            | MOUSEEVENTF_ABSOLUTE
+            | MOUSEEVENTF_VIRTUALDESK
+            | MOUSEEVENTF_MOVE_NOCOALESCE,
         )
+        for _ in range(5):
+            self._send(move)
+            time.sleep(0.01)
+            current = self.cursor_position()
+            if abs(current.x - x) <= 1 and abs(current.y - y) <= 1:
+                return
 
     def button_down(self, button: MouseButton = "left") -> None:
         self._require_windows()

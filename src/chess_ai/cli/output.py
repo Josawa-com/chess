@@ -29,6 +29,10 @@ from chess_ai.engine.analysis_models import AnalysisBundle
 from chess_ai.engine.engine_models import EngineHealth, EngineInfo, EngineOptionSpec
 from chess_ai.execution.execution_models import ExecutionResult
 from chess_ai.execution.mouse_models import MouseDiagnostics, WindowMetrics
+from chess_ai.game.game_models import (
+    GameSessionRecord,
+    GameTermination,
+)
 from chess_ai.perception.calibration_models import Calibration, CalibrationValidation
 from chess_ai.perception.perception_models import (
     BoardDetection,
@@ -602,6 +606,144 @@ def print_execution_result(result: ExecutionResult) -> None:
                 item.detail,
             )
         console.print(operations)
+
+
+def print_session_view(
+    record: GameSessionRecord,
+    *,
+    browser_connected: bool | None = None,
+    observer_active: bool | None = None,
+) -> None:
+    console.rule("[bold]NEXUS CHESS AI — SESSION[/bold]")
+    session = Table(title="SESSION", show_header=False)
+    session.add_column("Field", style="bold cyan", no_wrap=True)
+    session.add_column("Value", overflow="fold")
+    session.add_row("Session ID", record.session_id)
+    session.add_row("Status", record.status.value)
+    session.add_row("Phase", record.phase.value)
+    session.add_row("Player", record.player_color.upper() if record.player_color else "AUTO")
+    session.add_row("Mode", record.mode.value)
+    console.print(session)
+
+    browser = Table(title="BROWSER", show_header=False)
+    browser.add_column("Field", style="bold cyan", no_wrap=True)
+    browser.add_column("Value", overflow="fold")
+    browser.add_row(
+        "Connection",
+        (
+            "CONNECTED"
+            if browser_connected
+            else ("DISCONNECTED" if browser_connected is False else "UNKNOWN")
+        ),
+    )
+    browser.add_row("Target", record.target_id)
+    browser.add_row("Origin", record.origin or "-")
+    browser.add_row("Tab", record.tab_id or "-")
+    browser.add_row(
+        "Observer",
+        "ACTIVE" if observer_active else ("INACTIVE" if observer_active is False else "UNKNOWN"),
+    )
+    console.print(browser)
+
+    reconciliation = record.metadata.get("reconciliation")
+    position_status = "UNKNOWN"
+    if isinstance(reconciliation, dict):
+        position_status = str(reconciliation.get("status") or "UNKNOWN")
+    side = "-"
+    if record.current_fen:
+        fields = record.current_fen.split(" ")
+        if len(fields) > 1:
+            side = "WHITE" if fields[1] == "w" else "BLACK"
+    position = Table(title="CHESS POSITION", show_header=False)
+    position.add_column("Field", style="bold cyan", no_wrap=True)
+    position.add_column("Value", overflow="fold")
+    position.add_row("Position", position_status)
+    position.add_row("Side", side)
+    position.add_row("Move Count", str(record.move_count))
+    position.add_row("FEN", record.current_fen or "-")
+    position.add_row("Position ID", record.position_id or "-")
+    console.print(position)
+
+    last_event = Table(title="LAST EVENT", show_header=False)
+    last_event.add_column("Field", style="bold cyan", no_wrap=True)
+    last_event.add_column("Value", overflow="fold")
+    last_event.add_row("Event", record.last_event or "-")
+    last_event.add_row("Updated", record.updated_at.isoformat())
+    last_event.add_row("Opponent Moves", ", ".join(record.opponent_moves) or "-")
+    last_event.add_row("Executed Moves", ", ".join(record.executed_moves) or "-")
+    console.print(last_event)
+
+    decision = record.metadata.get("last_decision")
+    engine = Table(title="ENGINE", show_header=False)
+    engine.add_column("Field", style="bold cyan", no_wrap=True)
+    engine.add_column("Value", overflow="fold")
+    if isinstance(decision, dict):
+        engine.add_row("Status", "READY")
+        engine.add_row("Best Move", str(decision.get("move_san") or "-"))
+        engine.add_row("Evaluation", str(decision.get("evaluation") or "-"))
+        engine.add_row("Depth", str(decision.get("depth") or "-"))
+        engine.add_row("Elapsed", f"{decision.get('elapsed_seconds', 0)} s")
+    else:
+        engine.add_row("Status", "IDLE")
+        engine.add_row("Best Move", "-")
+    console.print(engine)
+
+    execution = record.metadata.get("last_execution")
+    execution_table = Table(title="EXECUTION", show_header=False)
+    execution_table.add_column("Field", style="bold cyan", no_wrap=True)
+    execution_table.add_column("Value", overflow="fold")
+    if isinstance(execution, dict):
+        execution_table.add_row("Result", str(execution.get("status") or "-"))
+        execution_table.add_row("Delivered", str(bool(execution.get("delivered"))))
+        execution_table.add_row("Verified", str(bool(execution.get("verified"))))
+        execution_table.add_row("Detail", str(execution.get("detail") or "-"))
+    else:
+        execution_table.add_row("Result", "-")
+        execution_table.add_row("Verified", "-")
+    console.print(execution_table)
+
+    if record.termination is not GameTermination.NONE:
+        console.print(
+            f"[bold]{record.termination.value}[/bold] "
+            f"{record.termination_detail or ''}".rstrip()
+        )
+    if record.last_error:
+        console.print(f"[red]Last error:[/red] {record.last_error}")
+    console.rule()
+    console.print(f"[bold][SESSION][/bold] {record.status.value} — {record.phase.value}")
+
+
+def print_session_moves(moves: list[object]) -> None:
+    table = Table(title="Session move history")
+    table.add_column("Ply", justify="right")
+    table.add_column("UCI")
+    table.add_column("SAN")
+    table.add_column("Result")
+    table.add_column("Position ID", overflow="fold")
+    for move in moves:
+        table.add_row(
+            str(getattr(move, "ply", "")),
+            str(getattr(move, "move_uci", "")),
+            str(getattr(move, "move_san", "")),
+            str(getattr(move, "result", "")),
+            str(getattr(move, "position_id", "")),
+        )
+    console.print(table)
+
+
+def print_session_events(events: list[object], *, limit: int = 80) -> None:
+    table = Table(title="Session events")
+    table.add_column("Time")
+    table.add_column("Event")
+    table.add_column("Payload", overflow="fold")
+    for event in events[-limit:]:
+        payload = getattr(event, "payload", {})
+        table.add_row(
+            str(getattr(event, "occurred_at", "")),
+            str(getattr(event, "event_type", "")),
+            str(payload)[:300],
+        )
+    console.print(table)
 
 
 def print_observer_stats(stats: dict[str, Any], *, title: str = "Observer statistics") -> None:

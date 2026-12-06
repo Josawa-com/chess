@@ -32,6 +32,8 @@ def test_help_lists_phase_one_commands() -> None:
         "perception",
         "mouse",
         "execution",
+        "session",
+        "start",
         "stop",
     ):
         assert command in result.output
@@ -40,13 +42,13 @@ def test_help_lists_phase_one_commands() -> None:
 def test_version_option() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "0.4.0" in result.output
+    assert "0.5.0" in result.output
 
 
 def test_info_is_honest() -> None:
     result = runner.invoke(app, ["info"])
     assert result.exit_code == 0, result.output
-    assert "Phase 4" in result.output
+    assert "Phase 5" in result.output
     assert "Chrome/CDP" in result.output
     assert "Stockfish" in result.output
 

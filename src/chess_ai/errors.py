@@ -199,3 +199,58 @@ class ExecutionVerificationError(ChessAIError):
     """The observed post-move position did not match the expected position."""
 
     code = "execution_verification_error"
+
+
+class GameStateError(ChessAIError):
+    """A game action is invalid in the current session or phase."""
+
+    code = "game_state_error"
+
+
+class InvalidGameTransition(GameStateError):
+    """The requested state-machine transition is not explicitly allowed."""
+
+    code = "invalid_game_transition"
+
+
+class SessionConflictError(GameStateError):
+    """Another active session already owns the requested target."""
+
+    code = "session_conflict"
+
+
+class PlayerColorAmbiguousError(GameStateError):
+    """Player color could not be resolved without guessing."""
+
+    code = "player_color_ambiguous"
+
+
+class PositionUnstableError(GameStateError):
+    """The board did not become stable enough for analysis."""
+
+    code = "position_unstable"
+
+
+class StaleAnalysisError(GameStateError):
+    """Analysis results belong to a position that has since changed."""
+
+    code = "stale_analysis"
+
+
+class AnalysisFailedError(GameStateError):
+    """Stockfish failed, timed out, or produced no decision."""
+
+    code = "analysis_failed"
+
+
+class DuplicateActionError(GameStateError):
+    """The same non-idempotent action was already requested for this position."""
+
+    code = "duplicate_action"
+
+
+class SessionControlError(GameStateError):
+    """A pause/resume/stop control request could not be applied safely."""
+
+    code = "session_control_error"
+

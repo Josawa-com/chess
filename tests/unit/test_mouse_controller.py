@@ -121,7 +121,7 @@ async def test_cursor_mismatch_is_reported_not_hidden() -> None:
     result = await controller.move_checked(120, 240)
     assert result.delivered is True
     assert result.verified is False
-    assert result.detail == "cursor_mismatch"
+    assert result.detail.startswith("cursor_mismatch")
 
 
 async def test_click_releases_the_button() -> None:

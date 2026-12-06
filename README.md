@@ -5,22 +5,26 @@
 NEXUS CHESS AI is a local-only terminal application. It observes a chessboard in
 an authorized browser, validates the position with `python-chess`, analyzes it
 with a persistent local Stockfish UCI process, and reports actual engine output.
-Phase 4 adds local screenshot perception (MSS/OpenCV) and guarded Windows
-`SendInput` execution on an explicitly authorized **loopback fixture only**. It
-does **not** play autonomously, choose moves in the execution layer, or execute
-on remote sites.
+Phase 5 composes the Phase 1–4 stack into a bounded autonomous game session:
+event-driven observation, stable-position confirmation, reconciliation, Stockfish
+selection, legal validation, guarded `SendInput`, post-move verification, recovery,
+session persistence, and safe stop. Execution remains limited to explicitly
+authorized loopback fixtures; remote targets are observe-only. It does not play
+autonomously on competitive human matches.
 
-> **Current status: Phase 4 — Perception & Guarded Mouse Execution.**
-> Phases 1–3 remain green. Phase 5 (autonomous loop) has not started.
+> **Current status: Phase 5 — Autonomous Chess Orchestration & Game Loop.**
+> Phases 1–4 remain green. Phase 6 has not started.
 
 ## Safety and intended use
 
 - Browser observation is read-only.
-- Mouse execution is **disabled by default** and requires explicit configuration,
-  loopback-only target authorization, fresh calibration, a complete verified
-  position, and a legal move.
-- Execution is limited to local fixtures. Remote origins remain observe-only.
-- Emergency stop releases tracked mouse buttons and latches until reset.
+- Remote targets default to `OBSERVE_ONLY`; execution is limited to
+  `AUTHORIZED_SANDBOX_EXECUTION` on loopback fixtures.
+- Mouse execution stays **disabled by default** and requires explicit config,
+  loopback origin, fresh calibration, a complete verified FEN, a legal move, the
+  execution guard, and no active emergency latch.
+- `SESSION PAUSE` holds the loop; `SESSION STOP` ends it. Emergency stop releases
+  tracked buttons and latches until reset.
 - Engine assistance must only be used on local boards, test environments, or
   platforms/modes that explicitly allow it. Never use it to gain an unfair
   advantage against a human in a competitive game.
@@ -114,6 +118,31 @@ uv run chess-ai execution stop
 uv run chess-ai execution reset
 ```
 
+Phase 5 autonomous session flow:
+
+```powershell
+# Terminal 1: local fixture.
+uv run python tests/fixtures/chess_execution/server.py --port 8765
+
+# Explicit sandbox execution and a dedicated headful Chrome profile.
+$env:CHESS_AI_EXECUTION__MOUSE_EXECUTION_MODE = "enabled"
+uv run chess-ai start --color white --target local-fixture --mode execute `
+  --url http://127.0.0.1:8765/index.html --max-cycles 10
+
+# From another terminal:
+uv run chess-ai session status
+uv run chess-ai session pause
+uv run chess-ai session resume
+uv run chess-ai session stop
+uv run chess-ai session emergency-stop
+uv run chess-ai session report
+```
+
+`--mode observe` never analyzes or executes. `--mode analyze` runs Stockfish and
+records decisions without clicking. Only `--mode execute` with a loopback target
+and an enabled execution configuration may deliver input. The CLI has no
+`--force`/policy-bypass option.
+
 ## CLI
 
 | Command | Real behaviour |
@@ -142,6 +171,10 @@ uv run chess-ai execution reset
 | `chess-ai execution test --target local-fixture --uci e2e4` | One authorized real `SendInput` move, then verify. |
 | `chess-ai execution verify` | Re-observe and compare with the last expected FEN. |
 | `chess-ai execution stop/reset` | Emergency latch + guaranteed button release / safe reset. |
+| `chess-ai start --color ... --target ... --mode ...` | Start a bounded Phase 5 session on an authorized target. |
+| `chess-ai session status/position/history/logs/report` | Persisted session state, FEN, moves, events, and report. |
+| `chess-ai session observe/analyze` | Observe the current board or analyze the latest persisted FEN. |
+| `chess-ai session pause/resume/stop/emergency-stop` | Cross-process session control and safe emergency stop. |
 | `chess-ai stop` | Persisted emergency-stop latch. |
 
 Analysis output includes engine identity, FEN, side to move, check state, legal
@@ -183,6 +216,7 @@ src/chess_ai/
   browser/   Phase 2 CDP, tabs, DOM inspection, MutationObserver
   perception/ Phase 4 MSS capture, OpenCV detection, calibration, recognition
   execution/ Phase 4 guarded SendInput, coordinate mapping, executor/verifier
+  game/      Phase 5 state machine, game loop, sessions, monitoring, recovery
   core/      config, lifecycle, events, logging
   safety/    emergency stop, execution guard
   storage/   SQLite
@@ -210,11 +244,17 @@ When no interactive desktop is available it is reported as BLOCKED (skip), not
 substituted with a mock pass. Real engine tests use a verified local Stockfish
 binary and are skipped with a reason when unavailable.
 
-See [Phase 4 test report](docs/PHASE_4_TEST_REPORT.md).
+See [Phase 5 test report](docs/PHASE_5_TEST_REPORT.md).
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Game orchestration](docs/GAME_ORCHESTRATION.md)
+- [State machine](docs/STATE_MACHINE.md)
+- [Autonomous loop](docs/AUTONOMOUS_LOOP.md)
+- [Session management](docs/SESSION_MANAGEMENT.md)
+- [Recovery and failure handling](docs/RECOVERY_AND_FAILURE_HANDLING.md)
+- [Execution authorization](docs/EXECUTION_AUTHORIZATION.md)
 - [Stockfish integration](docs/STOCKFISH_INTEGRATION.md)
 - [Chess position model](docs/CHESS_POSITION_MODEL.md)
 - [Analysis engine](docs/ANALYSIS_ENGINE.md)
@@ -229,7 +269,7 @@ See [Phase 4 test report](docs/PHASE_4_TEST_REPORT.md).
 - [Windows mouse automation](docs/WINDOWS_MOUSE_AUTOMATION.md)
 - [Execution safety](docs/EXECUTION_SAFETY.md)
 - [Six-phase roadmap](docs/PROJECT_ROADMAP.md)
-- [Phase 4 test report](docs/PHASE_4_TEST_REPORT.md)
+- [Phase 5 test report](docs/PHASE_5_TEST_REPORT.md)
 
 ## Roadmap
 
@@ -238,11 +278,11 @@ See [Phase 4 test report](docs/PHASE_4_TEST_REPORT.md).
 | 1 | Foundation & CLI | Complete |
 | 2 | Chrome Integration & Browser Observer | Complete |
 | 3 | Chess Intelligence & Stockfish | Complete |
-| 4 | Perception & Guarded Mouse Execution | **Complete** |
-| 5 | Autonomous Chess Loop | Not started |
+| 4 | Perception & Guarded Mouse Execution | Complete |
+| 5 | Autonomous Chess Orchestration & Game Loop | **Complete** |
 | 6 | Optimization & Release | Not started |
 
 The long-term performance target remains **p95 under 5 seconds** from
-opponent-move detection to verified move in Phase 6. Phase 4 measures local
-capture/detection/recognition and one real authorized move end to end; it does
-not implement an autonomous loop.
+opponent-move detection to verified move in Phase 6. Phase 5 measures local
+observation, reconciliation, analysis, execution, and verification; it does not
+claim a Phase 6 production p95.

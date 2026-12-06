@@ -170,6 +170,30 @@ class ExecutionSettings(_StrictModel):
     click_strategy: Literal["click", "drag"] = "click"
 
 
+class GameSettings(_StrictModel):
+    """Phase 5 autonomous session and game-loop settings."""
+
+    mode: Literal[
+        "observe_only",
+        "analysis_only",
+        "authorized_sandbox_execution",
+    ] = "observe_only"
+    fixture_url: str = "http://127.0.0.1:8765/index.html"
+    analysis_time_s: float = Field(default=1.5, gt=0, le=60)
+    multipv: int = Field(default=1, ge=1, le=3)
+    stable_observations: int = Field(default=2, ge=2, le=5)
+    stable_interval_ms: int = Field(default=150, ge=50, le=2000)
+    observation_timeout_s: float = Field(default=10.0, gt=0, le=120)
+    opponent_timeout_s: float = Field(default=300.0, gt=0, le=3600)
+    idle_poll_ms: int = Field(default=1000, ge=250, le=5000)
+    max_cycles: int = Field(default=200, ge=1, le=2000)
+    max_plies: int = Field(default=400, ge=1, le=4000)
+    max_recoveries: int = Field(default=3, ge=0, le=20)
+    auto_calibrate_local: bool = True
+    close_engine_on_stop: bool = True
+    control_poll_ms: int = Field(default=250, ge=50, le=2000)
+
+
 class SafetySettings(_StrictModel):
     """Safety controls for the local process and persisted latch."""
 
@@ -239,6 +263,7 @@ class Settings(BaseSettings):
     engine: EngineSettings = Field(default_factory=EngineSettings)
     perception: PerceptionSettings = Field(default_factory=PerceptionSettings)
     execution: ExecutionSettings = Field(default_factory=ExecutionSettings)
+    game: GameSettings = Field(default_factory=GameSettings)
     safety: SafetySettings = Field(default_factory=SafetySettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
     storage: StorageSettings = Field(default_factory=StorageSettings)

@@ -76,6 +76,7 @@ class LocalFixtureChessAdapter:
         metadata: dict[str, object] = {
             "adapter_id": self.adapter_id,
             "board_elements": len(squares),
+            "platform_status": (data.get("data-game-status") or "").strip().lower(),
         }
         if len(squares) < 64:
             warnings.append("board_square_count_incomplete")

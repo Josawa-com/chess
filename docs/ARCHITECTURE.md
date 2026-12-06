@@ -1,11 +1,11 @@
 # NEXUS CHESS AI — Architecture
 
-Status: **Phase 4 — Perception & Guarded Mouse Execution**.
+Status: **Phase 5 — Autonomous Chess Orchestration & Game Loop**.
 
-Phases 1–3 remain intact. Phase 4 adds local MSS/OpenCV perception, calibration,
-template recognition, coordinate mapping, and guarded Windows `SendInput` for an
-explicitly authorized loopback fixture. Phase 5 (autonomous loop) has not
-started.
+Phases 1–4 remain intact. Phase 5 composes browser observation, DOM/vision
+reconciliation, Stockfish analysis, legal validation, authorization, guarded
+`SendInput`, verification, recovery, and session persistence into a bounded game
+loop. Phase 6 (optimization/release) has not started.
 
 ## 1. Purpose and scope
 
@@ -15,12 +15,12 @@ NEXUS CHESS AI is a local Windows 11 terminal application that:
 2. reconstructs and validates the chess position;
 3. analyzes it with a persistent local Stockfish UCI process;
 4. reports actual engine evaluation and variations;
-5. can execute one verified move on an explicitly authorized local fixture.
+5. can execute verified moves on an explicitly authorized local fixture;
+6. can run a bounded autonomous session with pause/resume/stop and recovery.
 
-Phase 4 adds screenshot capture, board detection, calibration, piece recognition,
-DOM/vision reconciliation, coordinate mapping, guarded mouse execution, and
-post-move verification. It does **not** choose moves in the execution layer,
-execute on remote origins, or run an autonomous loop.
+Phase 5 adds the game state machine, session manager, event-driven stable
+observation, opponent detection, idempotency, recovery, checkpoints, and session
+CLI. It does **not** execute on remote origins or bypass platform policy.
 
 ## 2. Layer model
 
@@ -29,25 +29,30 @@ L3  INTERFACE      cli/commands.py, Rich output
 L2  COMPOSITION    bootstrap.py
 L1  CORE           lifecycle, config, events, logging, safety, storage
                     |
-        +-----------+-----------+----------------+-----------+
-        |                       |                |           |
-     browser/                chess/           engine/     perception/
-     CDP/tabs/DOM       python-chess domain   UCI        MSS + OpenCV
-        |                       |                |           |
-        +-----------+-----------+----------------+-----------+
-                    contracts.py
-                              |
-                         execution/
-                    guarded SendInput, mapping
+        +-----------+-----------+----------------+-----------+-----------+
+        |                       |                |           |           |
+     browser/                chess/           engine/     perception/   game/
+     CDP/tabs/DOM       python-chess domain   UCI        MSS+OpenCV   state+loop
+        |                       |                |           |           |
+        +-----------+-----------+----------------+-----------+-----------+
+                    contracts.py                       execution/
+                                                 guarded SendInput, mapping
 ```
 
 Rules:
 
-- `core` does not import browser/chess/engine/CLI/bootstrap.
+- `core` does not import browser/chess/engine/CLI/bootstrap/game.
 - `browser` does not import chess rules or engine.
 - `chess` does not import engine, browser, execution, or CLI.
 - `engine` does not import browser or execution.
 - `perception` does not import engine, execution, or CLI.
+- `game` is the composition loop: it may consume browser, chess, engine,
+  perception, execution, safety, and storage through their public APIs. It never
+  creates a second browser observer, engine, or mouse backend.
+- `execution` never determines chess strategy. It may consume a validated
+  `BoardObservation`/FEN and calibration, but not engine analysis.
+- All browser and engine work is async-first; capture/input calls run in worker
+  threads where appropriate.
 - `execution` never determines chess strategy. It may consume a validated
   `BoardObservation`/FEN and a calibration, but not engine analysis.
 - All browser and engine work is async-first; capture/input calls run in worker
@@ -196,7 +201,35 @@ Execution is loopback-only and disabled by default. A rejection never sends
 input. Post-move verification is mandatory for `SUCCESS`. See
 [EXECUTION_SAFETY.md](EXECUTION_SAFETY.md).
 
-## 10. Security
+## 10. Phase 5 orchestration
+
+```text
+SessionConfig + player color
+  -> GameOrchestrator.start()
+  -> browser connect / local fixture navigation / calibration
+  -> detect_player_color (orientation evidence only)
+  -> GameMonitor (DOM event wakeup + stable fingerprint confirmation)
+  -> PositionChangeDetector (opponent / manual / illegal / game over)
+  -> reconciliation and completeness gate
+  -> TurnManager (only the configured player side)
+  -> AnalysisManager (persistent Stockfish)
+  -> stale-position check against the analyzed position ID
+  -> legal move validation
+  -> ExecutionAuthorizer + MoveExecutor (loopback local fixture only)
+  -> ExecutionVerifier / re-observation
+  -> session checkpoint, SQLite record, move row, event row
+  -> WAITING_FOR_OPPONENT or GAME_FINISHED
+```
+
+`GameStateMachine` rejects every transition not in its explicit map. Session
+locks and pending-action idempotency keys prevent a second active session,
+concurrent analysis/execution, and duplicate clicks. `SessionControl` provides
+cross-process pause/resume/stop without a global keyboard hook.
+
+See [GAME_ORCHESTRATION.md](GAME_ORCHESTRATION.md),
+[STATE_MACHINE.md](STATE_MACHINE.md), and [EXECUTION_AUTHORIZATION.md](EXECUTION_AUTHORIZATION.md).
+
+## 11. Security
 
 - Stockfish path is PE-validated; optional SHA-256 pin is enforced.
 - `shell=False`; executable arguments are a list.
@@ -210,7 +243,7 @@ input. Post-move verification is mandatory for `SUCCESS`. See
 - No credential access, remote execution, or autonomous loop exists.
 - Page/screenshot data remains untrusted input.
 
-## 11. Known limits
+## 12. Known limits
 
 - Stockfish process is persistent only inside a manager/CLI command, not a
   cross-command daemon.
@@ -224,7 +257,7 @@ input. Post-move verification is mandatory for `SUCCESS`. See
   APIs, not in production telemetry.
 - Phase 6 owns the p95 < 5 s end-to-end target.
 
-## 12. Phase boundaries
+## 13. Phase boundaries
 
 | Phase | Status |
 | --- | --- |
@@ -232,5 +265,5 @@ input. Post-move verification is mandatory for `SUCCESS`. See
 | 2 Chrome/CDP observer | Complete |
 | 3 Chess intelligence + Stockfish | Complete |
 | 4 Perception + guarded mouse execution | Complete |
-| 5 Autonomous loop | Not started |
+| 5 Autonomous chess loop | Complete |
 | 6 Optimization/release | Not started |

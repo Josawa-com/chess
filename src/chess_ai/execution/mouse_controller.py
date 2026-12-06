@@ -65,12 +65,20 @@ class WindowsMouseController:
 
     async def move_checked(self, x: int, y: int) -> MouseOperationResult:
         await self._guard_action("mouse move")
-        return await self._run(
-            "move",
-            lambda: self._backend.move_to(x, y),
-            point=MousePoint(x=x, y=y),
-            verify=True,
-        )
+        result: MouseOperationResult | None = None
+        for attempt in range(5):
+            result = await self._run(
+                "move",
+                lambda: self._backend.move_to(x, y),
+                point=MousePoint(x=x, y=y),
+                verify=True,
+            )
+            if result.verified:
+                return result
+            if attempt < 4:
+                await asyncio.sleep(self._settings.action_delay_ms / 1000)
+        assert result is not None
+        return result
 
     async def click(self, x: int, y: int, *, button: str = "left") -> None:
         await self.click_checked(x, y, button=button)  # type: ignore[arg-type]
@@ -168,7 +176,11 @@ class WindowsMouseController:
                 verified = (
                     abs(actual.x - point.x) <= 2 and abs(actual.y - point.y) <= 2
                 )
-                detail = "cursor_verified" if verified else "cursor_mismatch"
+                detail = (
+                    "cursor_verified"
+                    if verified
+                    else f"cursor_mismatch: got {actual.x},{actual.y}"
+                )
             return MouseOperationResult(
                 success=True,
                 delivered=True,

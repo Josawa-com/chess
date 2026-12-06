@@ -197,7 +197,8 @@ class MoveExecutor:
                         request,
                         before_fen,
                         expected_fen,
-                        "pointer did not reach source square",
+                        "pointer did not reach source square: "
+                        + "; ".join(item.detail for item in operations),
                         operations,
                     )
                 click_source = await self._mouse.click_checked(
@@ -213,7 +214,8 @@ class MoveExecutor:
                         request,
                         before_fen,
                         expected_fen,
-                        "pointer did not reach target square",
+                        "pointer did not reach target square: "
+                        + "; ".join(item.detail for item in operations),
                         operations,
                     )
                 click_target = await self._mouse.click_checked(

@@ -102,6 +102,7 @@
       fixtures.dataset.moveHistory = JSON.stringify(state.moves || []);
       fixtures.dataset.sideToMove = state.side;
       fixtures.dataset.orientation = state.orientation;
+      fixtures.dataset.gameStatus = state.status;
       document.getElementById('side').textContent = state.side;
       document.getElementById('status').textContent = state.status;
       document.getElementById('history').textContent = JSON.stringify(state.moves || []);
@@ -144,6 +145,22 @@
       state = payload;
       render();
     }
+
+    window.nexusApplyMove = async function(from, to, promotion) {
+      const response = await fetch('/api/move', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({from, to, promotion: promotion || 'q'}),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || 'illegal move');
+      }
+      state = payload;
+      selected = null;
+      render();
+      return payload;
+    };
 
     fetchState();
   </script>

@@ -22,7 +22,7 @@ from chess_ai.errors import StorageError
 
 log = get_logger("storage.sqlite")
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_meta (
     key TEXT PRIMARY KEY,
@@ -38,6 +38,48 @@ CREATE TABLE IF NOT EXISTS event_log (
 
 CREATE INDEX IF NOT EXISTS idx_event_log_occurred_at
     ON event_log(occurred_at);
+
+CREATE TABLE IF NOT EXISTS game_sessions (
+    session_id TEXT PRIMARY KEY,
+    started_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    status TEXT NOT NULL,
+    target TEXT NOT NULL,
+    player_color TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    current_fen TEXT,
+    current_position_id TEXT,
+    payload_json TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_sessions_updated_at
+    ON game_sessions(updated_at);
+
+CREATE TABLE IF NOT EXISTS game_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    occurred_at TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    payload_json TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_events_session
+    ON game_events(session_id, id);
+
+CREATE TABLE IF NOT EXISTS game_moves (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    ply INTEGER NOT NULL,
+    occurred_at TEXT NOT NULL,
+    move_uci TEXT NOT NULL,
+    move_san TEXT NOT NULL,
+    position_id TEXT NOT NULL,
+    result TEXT NOT NULL,
+    payload_json TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_moves_session
+    ON game_moves(session_id, ply);
 """
 
 
@@ -89,7 +131,8 @@ class Database:
                 connection.execute("PRAGMA foreign_keys=ON")
                 connection.executescript(_SCHEMA)
                 connection.execute(
-                    "INSERT OR IGNORE INTO schema_meta(key, value) VALUES(?, ?)",
+                    "INSERT INTO schema_meta(key, value) VALUES(?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                     ("schema_version", str(_SCHEMA_VERSION)),
                 )
                 connection.commit()
@@ -183,3 +226,309 @@ class Database:
     @staticmethod
     def utc_now() -> datetime:
         return datetime.now(UTC)
+
+    async def save_session(
+        self,
+        session_id: str,
+        payload: Mapping[str, Any],
+        *,
+        started_at: datetime,
+        updated_at: datetime,
+        status: str,
+        target: str,
+        player_color: str,
+        mode: str,
+        current_fen: str | None,
+        current_position_id: str | None,
+    ) -> None:
+        if not self._initialized:
+            return
+        try:
+            await asyncio.to_thread(
+                self._save_session_sync,
+                session_id,
+                payload,
+                started_at,
+                updated_at,
+                status,
+                target,
+                player_color,
+                mode,
+                current_fen,
+                current_position_id,
+            )
+        except Exception as exc:
+            log.error(
+                "session persistence failed",
+                extra={
+                    "event": "database.session_write_failed",
+                    "data": {"session_id": session_id, "error": str(exc)},
+                },
+            )
+
+    def _save_session_sync(
+        self,
+        session_id: str,
+        payload: Mapping[str, Any],
+        started_at: datetime,
+        updated_at: datetime,
+        status: str,
+        target: str,
+        player_color: str,
+        mode: str,
+        current_fen: str | None,
+        current_position_id: str | None,
+    ) -> None:
+        data = json.dumps(dict(payload), ensure_ascii=False, default=str)
+        with self._lock, sqlite3.connect(self._path) as connection:
+            connection.execute(
+                "INSERT INTO game_sessions("
+                "session_id, started_at, updated_at, status, target, player_color, "
+                "mode, current_fen, current_position_id, payload_json"
+                ") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(session_id) DO UPDATE SET "
+                "updated_at=excluded.updated_at, status=excluded.status, "
+                "current_fen=excluded.current_fen, "
+                "current_position_id=excluded.current_position_id, "
+                "payload_json=excluded.payload_json",
+                (
+                    session_id,
+                    started_at.astimezone(UTC).isoformat(),
+                    updated_at.astimezone(UTC).isoformat(),
+                    status,
+                    target,
+                    player_color,
+                    mode,
+                    current_fen,
+                    current_position_id,
+                    data,
+                ),
+            )
+            connection.commit()
+
+    async def load_session(self, session_id: str) -> dict[str, Any] | None:
+        if not self._initialized:
+            return None
+        return await asyncio.to_thread(self._load_session_sync, session_id)
+
+    def _load_session_sync(self, session_id: str) -> dict[str, Any] | None:
+        with self._lock, sqlite3.connect(self._path) as connection:
+            row = connection.execute(
+                "SELECT payload_json FROM game_sessions WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+        return _json_object(row[0]) if row else None
+
+    async def latest_session(self) -> dict[str, Any] | None:
+        if not self._initialized:
+            return None
+        return await asyncio.to_thread(self._latest_session_sync)
+
+    def _latest_session_sync(self) -> dict[str, Any] | None:
+        with self._lock, sqlite3.connect(self._path) as connection:
+            row = connection.execute(
+                "SELECT payload_json FROM game_sessions "
+                "ORDER BY updated_at DESC LIMIT 1"
+            ).fetchone()
+        return _json_object(row[0]) if row else None
+
+    async def append_game_event(
+        self,
+        session_id: str,
+        event_type: str,
+        payload: Mapping[str, Any],
+    ) -> int:
+        if not self._initialized:
+            return 0
+        try:
+            return await asyncio.to_thread(
+                self._append_game_event_sync,
+                session_id,
+                event_type,
+                payload,
+            )
+        except Exception as exc:
+            log.error(
+                "game event persistence failed",
+                extra={
+                    "event": "database.game_event_write_failed",
+                    "data": {"session_id": session_id, "error": str(exc)},
+                },
+            )
+            return 0
+
+    def _append_game_event_sync(
+        self,
+        session_id: str,
+        event_type: str,
+        payload: Mapping[str, Any],
+    ) -> int:
+        data = json.dumps(dict(payload), ensure_ascii=False, default=str)
+        occurred_at = datetime.now(UTC).isoformat()
+        with self._lock, sqlite3.connect(self._path) as connection:
+            cursor = connection.execute(
+                "INSERT INTO game_events(session_id, occurred_at, event_type, payload_json) "
+                "VALUES(?, ?, ?, ?)",
+                (session_id, occurred_at, event_type, data),
+            )
+            connection.commit()
+            return int(cursor.lastrowid or 0)
+
+    async def session_events(
+        self,
+        session_id: str,
+        *,
+        limit: int = 500,
+    ) -> list[StoredGameEvent]:
+        if not self._initialized:
+            return []
+        safe_limit = max(1, min(limit, 5000))
+        return await asyncio.to_thread(self._session_events_sync, session_id, safe_limit)
+
+    def _session_events_sync(
+        self,
+        session_id: str,
+        limit: int,
+    ) -> list[StoredGameEvent]:
+        with self._lock, sqlite3.connect(self._path) as connection:
+            rows = connection.execute(
+                "SELECT id, occurred_at, event_type, payload_json FROM game_events "
+                "WHERE session_id = ? ORDER BY id ASC LIMIT ?",
+                (session_id, limit),
+            ).fetchall()
+        return [
+            StoredGameEvent(
+                id=int(row[0]),
+                occurred_at=str(row[1]),
+                event_type=str(row[2]),
+                payload=_json_object(row[3]),
+            )
+            for row in rows
+        ]
+
+    async def append_game_move(
+        self,
+        session_id: str,
+        *,
+        ply: int,
+        move_uci: str,
+        move_san: str,
+        position_id: str,
+        result: str,
+        payload: Mapping[str, Any],
+    ) -> int:
+        if not self._initialized:
+            return 0
+        try:
+            return await asyncio.to_thread(
+                self._append_game_move_sync,
+                session_id,
+                ply,
+                move_uci,
+                move_san,
+                position_id,
+                result,
+                payload,
+            )
+        except Exception as exc:
+            log.error(
+                "game move persistence failed",
+                extra={
+                    "event": "database.game_move_write_failed",
+                    "data": {"session_id": session_id, "error": str(exc)},
+                },
+            )
+            return 0
+
+    def _append_game_move_sync(
+        self,
+        session_id: str,
+        ply: int,
+        move_uci: str,
+        move_san: str,
+        position_id: str,
+        result: str,
+        payload: Mapping[str, Any],
+    ) -> int:
+        data = json.dumps(dict(payload), ensure_ascii=False, default=str)
+        occurred_at = datetime.now(UTC).isoformat()
+        with self._lock, sqlite3.connect(self._path) as connection:
+            cursor = connection.execute(
+                "INSERT INTO game_moves("
+                "session_id, ply, occurred_at, move_uci, move_san, "
+                "position_id, result, payload_json"
+                ") VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    session_id,
+                    int(ply),
+                    occurred_at,
+                    move_uci,
+                    move_san,
+                    position_id,
+                    result,
+                    data,
+                ),
+            )
+            connection.commit()
+            return int(cursor.lastrowid or 0)
+
+    async def session_moves(
+        self,
+        session_id: str,
+        *,
+        limit: int = 1000,
+    ) -> list[StoredGameMove]:
+        if not self._initialized:
+            return []
+        safe_limit = max(1, min(limit, 5000))
+        return await asyncio.to_thread(self._session_moves_sync, session_id, safe_limit)
+
+    def _session_moves_sync(self, session_id: str, limit: int) -> list[StoredGameMove]:
+        with self._lock, sqlite3.connect(self._path) as connection:
+            rows = connection.execute(
+                "SELECT id, occurred_at, ply, move_uci, move_san, position_id, result, "
+                "payload_json FROM game_moves WHERE session_id = ? "
+                "ORDER BY ply ASC, id ASC LIMIT ?",
+                (session_id, limit),
+            ).fetchall()
+        return [
+            StoredGameMove(
+                id=int(row[0]),
+                occurred_at=str(row[1]),
+                ply=int(row[2]),
+                move_uci=str(row[3]),
+                move_san=str(row[4]),
+                position_id=str(row[5]),
+                result=str(row[6]),
+                payload=_json_object(row[7]),
+            )
+            for row in rows
+        ]
+
+
+@dataclass(frozen=True, slots=True)
+class StoredGameEvent:
+    id: int
+    occurred_at: str
+    event_type: str
+    payload: Mapping[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class StoredGameMove:
+    id: int
+    occurred_at: str
+    ply: int
+    move_uci: str
+    move_san: str
+    position_id: str
+    result: str
+    payload: Mapping[str, Any]
+
+
+def _json_object(value: object) -> dict[str, Any]:
+    try:
+        parsed = json.loads(str(value))
+    except (TypeError, ValueError):
+        return {}
+    return parsed if isinstance(parsed, dict) else {}

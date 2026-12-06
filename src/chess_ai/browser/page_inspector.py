@@ -63,7 +63,7 @@ _INSPECT_SCRIPT = r"""
   const safeAttrs = (el, prefix, max) => {
     const out = {};
     const entries = Array.from(el.attributes || []).filter((a) => a.name.startsWith(prefix));
-    const chessKeys = /^data-(chess-fixture|current-fen|initial-fen|move-history|moves|side-to-move|orientation|square|piece)$/;
+    const chessKeys = /^data-(chess-fixture|current-fen|initial-fen|move-history|moves|side-to-move|orientation|square|piece|game-status)$/;
     for (const attr of entries.slice(0, max)) {
       const limit = chessKeys.test(attr.name) ? config.maxChessData : 160;
       out[attr.name] = attr.value.slice(0, limit);

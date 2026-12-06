@@ -19,7 +19,11 @@ import typer
 from rich.live import Live
 from rich.table import Table
 
-from chess_ai.bootstrap import create_application, create_browser_connector
+from chess_ai.bootstrap import (
+    create_application,
+    create_browser_connector,
+    create_game_orchestrator,
+)
 from chess_ai.browser.browser_registry import BrowserRegistry
 from chess_ai.browser.observer_output import ObserverRenderer, stats_payload
 from chess_ai.chess.board_observation import BoardObservation, ObservationCompleteness
@@ -33,6 +37,7 @@ from chess_ai.cli.terminal_ui import show_banner
 from chess_ai.contracts import ComponentStatus
 from chess_ai.core.config import Settings, load_settings
 from chess_ai.core.orchestrator import HealthCheck, HealthReport, HealthStatus
+from chess_ai.engine.analysis_manager import AnalysisManager
 from chess_ai.engine.analysis_models import AnalysisBundle
 from chess_ai.engine.engine_models import EngineHealth, EngineInfo, SearchLimit
 from chess_ai.engine.stockfish_engine import StockfishEngine
@@ -40,6 +45,7 @@ from chess_ai.errors import (
     CalibrationError,
     ChessAIError,
     ExecutionDeniedError,
+    GameStateError,
     ObservationIncompleteError,
 )
 from chess_ai.execution.authorization import (
@@ -65,6 +71,15 @@ from chess_ai.execution.mouse_models import (
     WindowMetrics,
 )
 from chess_ai.execution.move_executor import MoveExecutor
+from chess_ai.game.game_models import (
+    ControlAction,
+    GameMode,
+    GameSessionRecord,
+    PlayerColor,
+    SessionConfig,
+    SessionStatus,
+)
+from chess_ai.game.session_manager import SessionManager
 from chess_ai.perception.board_geometry import BoardGeometry
 from chess_ai.perception.browser_viewport import read_viewport_metrics, viewport_snapshot
 from chess_ai.perception.calibration_models import ViewportSnapshot
@@ -76,14 +91,15 @@ from chess_ai.perception.perception_models import (
 )
 from chess_ai.perception.square_detector import SquareDetector
 from chess_ai.safety.emergency_stop import EmergencyStop
+from chess_ai.storage.database import Database
 from chess_ai.version import APP_NAME, PHASE, PROJECT_TAGLINE, __version__
 
 app = typer.Typer(
     name="chess-ai",
     help=(
         f"{APP_NAME}: {PROJECT_TAGLINE}. "
-        "Phase 4 adds local OpenCV/MSS board perception and guarded SendInput "
-        "execution on authorized local fixtures only."
+        "Phase 5 adds an autonomous game loop over the Phase 1-4 browser, "
+        "Stockfish, perception, and guarded execution stack."
     ),
     no_args_is_help=True,
     add_completion=False,
@@ -95,6 +111,7 @@ board_app = typer.Typer(help="Inspect and reconcile browser chess positions.", n
 perception_app = typer.Typer(help="Capture and recognize the board locally.", no_args_is_help=True)
 mouse_app = typer.Typer(help="Inspect Windows mouse/DPI mapping.", no_args_is_help=True)
 execution_app = typer.Typer(help="Guarded local fixture move execution.", no_args_is_help=True)
+session_app = typer.Typer(help="Phase 5 game session control and reports.", no_args_is_help=True)
 app.add_typer(config_app, name="config")
 app.add_typer(browser_app, name="browser")
 app.add_typer(engine_app, name="engine")
@@ -102,6 +119,7 @@ app.add_typer(board_app, name="board")
 app.add_typer(perception_app, name="perception")
 app.add_typer(mouse_app, name="mouse")
 app.add_typer(execution_app, name="execution")
+app.add_typer(session_app, name="session")
 
 
 def _version_callback(value: bool) -> None:
@@ -183,8 +201,8 @@ def info() -> None:
     )
     output.console.print(table)
     output.console.print(
-        "\n[dim]Phase 4 adds local OpenCV/MSS board perception and guarded SendInput "
-        "execution on authorized local fixtures only.[/dim]"
+        "\n[dim]Phase 5 adds an autonomous game loop over the Phase 1-4 browser, "
+        "Stockfish, perception, and guarded execution stack.[/dim]"
     )
 
 
@@ -1384,6 +1402,400 @@ def execution_reset() -> None:
             "emergency_stop_cleared": cleared,
         }
     )
+
+
+@app.command("start")
+def start_session(
+    color: str = typer.Option("auto", "--color", help="white, black, or auto."),
+    target: str = typer.Option(
+        "local-fixture",
+        "--target",
+        help="local-fixture or remote observe target.",
+    ),
+    mode: str = typer.Option("observe", "--mode", help="observe, analyze, or execute."),
+    url: Annotated[str | None, typer.Option("--url", help="Target page URL.")] = None,
+    max_cycles: int = typer.Option(0, "--max-cycles", help="0 uses configured limit."),
+    analysis_time: float = typer.Option(
+        0.0,
+        "--analysis-time",
+        help="Seconds; 0 uses configured default.",
+    ),
+) -> None:
+    """Start a Phase 5 autonomous session on an authorized target."""
+
+    settings = _settings()
+    try:
+        requested_color = PlayerColor.parse(color)
+        requested_mode = GameMode.parse(mode)
+    except ValueError as exc:
+        output.print_error("GAME_CONFIGURATION_ERROR", str(exc))
+        raise typer.Exit(code=2) from None
+    if requested_mode is GameMode.AUTHORIZED_SANDBOX_EXECUTION:
+        if target != "local-fixture":
+            output.print_error(
+                "EXECUTION_DENIED",
+                "engine-assisted execution is limited to --target local-fixture",
+            )
+            raise typer.Exit(code=2)
+        if settings.execution.mouse_execution_mode != "enabled":
+            output.print_error(
+                "EXECUTION_DISABLED",
+                "set CHESS_AI_EXECUTION__MOUSE_EXECUTION_MODE=enabled for a sandbox session",
+            )
+            raise typer.Exit(code=2)
+    fixture_url = url or (settings.game.fixture_url if target == "local-fixture" else None)
+    if fixture_url is None:
+        output.print_error("GAME_CONFIGURATION_ERROR", "remote observe sessions require --url")
+        raise typer.Exit(code=2)
+    origin = _origin_for_url(fixture_url)
+    if requested_mode is GameMode.AUTHORIZED_SANDBOX_EXECUTION:
+        from urllib.parse import urlparse
+
+        if (urlparse(origin).hostname or "").lower() not in {"127.0.0.1", "localhost", "::1"}:
+            output.print_error("EXECUTION_DENIED", "execution origin must be loopback")
+            raise typer.Exit(code=2)
+    config = SessionConfig(
+        target_id=target,
+        origin=origin,
+        player_color=requested_color,
+        mode=requested_mode,
+        fixture_url=fixture_url if target == "local-fixture" else None,
+        max_cycles=max_cycles or settings.game.max_cycles,
+        max_plies=settings.game.max_plies,
+        analysis_time_s=analysis_time or settings.game.analysis_time_s,
+        multipv=settings.game.multipv,
+        auto_calibrate=settings.game.auto_calibrate_local,
+    )
+    database = Database(settings.database_path)
+    orchestrator = create_game_orchestrator(settings, database=database)
+
+    async def _run_start() -> GameSessionRecord:
+        await database.initialize()
+        try:
+            context = await orchestrator.start(config)
+            output.print_session_view(
+                context.record,
+                browser_connected=True,
+                observer_active=True,
+            )
+            if not orchestrator.finished:
+                await orchestrator.run()
+            else:
+                await orchestrator.shutdown()
+            return orchestrator.context.record
+        finally:
+            await database.close()
+
+    try:
+        record = _run(_run_start())
+    except KeyboardInterrupt:
+        output.console.print("[yellow]Interrupted; session stopped safely.[/yellow]")
+        raise typer.Exit(code=130) from None
+    except (ChessAIError, GameStateError, ValueError) as exc:
+        _handle_exception(exc, code=2, label="SESSION_ERROR")
+    output.print_session_view(record)
+    if record.status is SessionStatus.ERROR:
+        raise typer.Exit(code=1)
+
+
+@session_app.command("status")
+def session_status(
+    as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
+) -> None:
+    """Show the latest persisted session status."""
+
+    settings = _settings()
+    database = Database(settings.database_path)
+    manager = SessionManager(database, data_dir=settings.data_dir)
+
+    async def _load() -> GameSessionRecord | None:
+        await database.initialize()
+        try:
+            payload = await manager.latest()
+            return GameSessionRecord.model_validate(payload) if payload else None
+        finally:
+            await database.close()
+
+    record = _run(_load())
+    if record is None:
+        output.print_error("SESSION_ERROR", "no game session has been recorded")
+        raise typer.Exit(code=1)
+    if as_json:
+        output.print_json(record.model_dump(mode="json"))
+        return
+    active = manager.active()
+    output.print_session_view(
+        record,
+        browser_connected=active is not None,
+        observer_active=active is not None,
+    )
+
+
+@session_app.command("position")
+def session_position(
+    as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
+) -> None:
+    """Show the latest persisted FEN and position identity."""
+
+    record = _latest_session_record()
+    payload = {
+        "session_id": record.session_id,
+        "fen": record.current_fen,
+        "position_id": record.position_id,
+        "ply": record.ply,
+        "side_to_move": (
+            "white"
+            if record.current_fen and record.current_fen.split(" ")[1] == "w"
+            else "black"
+        ),
+        "status": record.status.value,
+        "phase": record.phase.value,
+    }
+    if as_json:
+        output.print_json(payload)
+        return
+    table = Table(title="Session position")
+    table.add_column("Field", style="bold cyan")
+    table.add_column("Value", overflow="fold")
+    for key, value in payload.items():
+        table.add_row(key, str(value))
+    output.console.print(table)
+
+
+@session_app.command("history")
+def session_history() -> None:
+    """Show persisted executed/analysis move history."""
+
+    settings = _settings()
+    database = Database(settings.database_path)
+    manager = SessionManager(database, data_dir=settings.data_dir)
+
+    async def _load() -> tuple[GameSessionRecord | None, list[object]]:
+        await database.initialize()
+        try:
+            payload = await manager.latest()
+            if payload is None:
+                return None, []
+            record = GameSessionRecord.model_validate(payload)
+            return record, list(await manager.moves(record.session_id))
+        finally:
+            await database.close()
+
+    record, moves = _run(_load())
+    if record is None:
+        output.print_error("SESSION_ERROR", "no game session has been recorded")
+        raise typer.Exit(code=1)
+    output.print_session_moves(moves)
+
+
+@session_app.command("logs")
+def session_logs() -> None:
+    """Show persisted Phase 5 session events."""
+
+    settings = _settings()
+    database = Database(settings.database_path)
+    manager = SessionManager(database, data_dir=settings.data_dir)
+
+    async def _load() -> tuple[GameSessionRecord | None, list[object]]:
+        await database.initialize()
+        try:
+            payload = await manager.latest()
+            if payload is None:
+                return None, []
+            record = GameSessionRecord.model_validate(payload)
+            return record, list(await manager.events(record.session_id))
+        finally:
+            await database.close()
+
+    record, events = _run(_load())
+    if record is None:
+        output.print_error("SESSION_ERROR", "no game session has been recorded")
+        raise typer.Exit(code=1)
+    output.print_session_events(events)
+
+
+@session_app.command("report")
+def session_report() -> None:
+    """Render a complete report from the latest persisted session."""
+
+    record = _latest_session_record()
+    settings = _settings()
+    database = Database(settings.database_path)
+    manager = SessionManager(database, data_dir=settings.data_dir)
+
+    async def _load() -> tuple[list[object], list[object]]:
+        await database.initialize()
+        try:
+            return list(await manager.moves(record.session_id)), list(
+                await manager.events(record.session_id)
+            )
+        finally:
+            await database.close()
+
+    moves, events = _run(_load())
+    output.print_session_view(record)
+    output.print_session_moves(moves)
+    output.print_session_events(events, limit=40)
+
+
+@session_app.command("observe")
+def session_observe() -> None:
+    """Observe the current board through the Phase 2/3 adapter."""
+
+    settings = _settings()
+    connector = create_browser_connector(settings)
+    adapter = LocalFixtureChessAdapter(settings.chess)
+
+    async def _observe() -> BoardObservation:
+        try:
+            await connector.connect()
+            snapshot = await connector.inspect()
+            return await adapter.observe(snapshot)
+        finally:
+            await connector.disconnect()
+
+    try:
+        observation = _run(_observe())
+    except (ChessAIError, ValueError) as exc:
+        _handle_exception(exc, code=2, label="OBSERVATION_ERROR")
+    table = Table(title="Session observation")
+    table.add_column("Field", style="bold cyan")
+    table.add_column("Value", overflow="fold")
+    table.add_row("Completeness", observation.observation_completeness.value)
+    table.add_row("Confidence", f"{observation.observation_confidence:.3f}")
+    table.add_row("Side to move", observation.side_to_move or "-")
+    table.add_row("Orientation", observation.board_orientation or "-")
+    table.add_row("FEN", observation.current_fen or "-")
+    table.add_row("Moves", ", ".join(observation.move_history) or "-")
+    table.add_row("Warnings", ", ".join(observation.warnings) or "-")
+    output.console.print(table)
+    if not observation.analysis_ready:
+        raise typer.Exit(code=1)
+
+
+@session_app.command("analyze")
+def session_analyze(
+    analysis_time: float = typer.Option(
+        0.0,
+        "--analysis-time",
+        help="Seconds; 0 uses configured default.",
+    ),
+) -> None:
+    """Run Stockfish on the latest persisted session position."""
+
+    record = _latest_session_record()
+    if not record.current_fen:
+        output.print_error("SESSION_ERROR", "latest session has no validated FEN")
+        raise typer.Exit(code=1)
+    settings = _settings()
+    manager = AnalysisManager(settings.engine)
+
+    async def _analyze() -> AnalysisBundle:
+        try:
+            return await manager.analyze_fen(
+                record.current_fen or "",
+                limit=SearchLimit(
+                    time_s=analysis_time or settings.game.analysis_time_s
+                ),
+                multipv=settings.game.multipv,
+            )
+        finally:
+            await manager.close()
+
+    try:
+        bundle = _run(_analyze())
+    except ChessAIError as exc:
+        _handle_exception(exc, code=2, label="ANALYSIS_FAILED")
+    output.print_analysis(bundle)
+
+
+@session_app.command("pause")
+def session_pause() -> None:
+    """Request a graceful pause of the active session."""
+
+    _send_session_control(ControlAction.PAUSE, "cli pause")
+
+
+@session_app.command("resume")
+def session_resume() -> None:
+    """Request a graceful resume of the active session."""
+
+    _send_session_control(ControlAction.RESUME, "cli resume")
+
+
+@session_app.command("stop")
+def session_stop() -> None:
+    """Request a graceful stop of the active session."""
+
+    _send_session_control(ControlAction.STOP, "cli stop")
+
+
+@session_app.command("emergency-stop")
+def session_emergency_stop() -> None:
+    """Engage the latch, stop the active session, and release mouse buttons."""
+
+    settings = _settings()
+    emergency = EmergencyStop(settings.emergency_stop_path)
+    emergency.engage("session emergency-stop")
+    with suppress(typer.Exit):
+        _send_session_control(ControlAction.STOP, "session emergency-stop")
+    mouse = WindowsMouseController(settings.execution)
+    released = mouse.release_all()
+    output.print_json(
+        {
+            "emergency_stop": "engaged",
+            "mouse_buttons_released": released,
+            "pressed_buttons": list(mouse.backend.pressed_buttons()),
+        }
+    )
+
+
+def _send_session_control(action: ControlAction, reason: str) -> None:
+    settings = _settings()
+    database = Database(settings.database_path)
+    manager = SessionManager(database, data_dir=settings.data_dir)
+    async def _send() -> str | None:
+        await database.initialize()
+        try:
+            active_session = manager.active()
+            if active_session is None:
+                return None
+            manager.request_control(
+                action,
+                session_id=active_session.session_id,
+                reason=reason,
+            )
+            return active_session.session_id
+        finally:
+            await database.close()
+
+    session_id = _run(_send())
+    if session_id is None:
+        output.print_error("SESSION_ERROR", "no active session process was found")
+        raise typer.Exit(code=1)
+    output.console.print(
+        f"[green]{action.value}[/green] requested for session {session_id}"
+    )
+
+
+def _latest_session_record() -> GameSessionRecord:
+    settings = _settings()
+    database = Database(settings.database_path)
+    manager = SessionManager(database, data_dir=settings.data_dir)
+
+    async def _load() -> GameSessionRecord | None:
+        await database.initialize()
+        try:
+            payload = await manager.latest()
+            return GameSessionRecord.model_validate(payload) if payload else None
+        finally:
+            await database.close()
+
+    record = _run(_load())
+    if record is None:
+        output.print_error("SESSION_ERROR", "no game session has been recorded")
+        raise typer.Exit(code=1)
+    return record
 
 
 @app.command("doctor")
