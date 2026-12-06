@@ -1,0 +1,26 @@
+NEXUS CHESS AI — Proprietary License
+
+Copyright (c) 2026 NEXUS CHESS AI. All rights reserved.
+
+This software and its source code are provided for local evaluation and
+authorized testing only. No permission is granted to redistribute, sublicense,
+sell, or operate this software as a hosted or competitive service without a
+separate written agreement from the copyright holder.
+
+The software is provided "AS IS", without warranty of any kind, express or
+implied, including but not limited to the warranties of merchantability,
+fitness for a particular purpose, and non-infringement. In no event shall the
+authors or copyright holders be liable for any claim, damages, or other
+liability arising from, out of, or in connection with the software or the use
+or other dealings in the software.
+
+Third-party components are governed by their own licenses. See
+THIRD_PARTY_NOTICES.md and docs/DEPENDENCY_LICENSE_AUDIT.md. In particular,
+python-chess and Stockfish are GPL-licensed; any distribution that includes them
+must comply with the applicable GPL obligations. No third-party asset is
+relicensed by this notice.
+
+Use of engine assistance is restricted to local fixtures, user-owned sandboxes,
+and environments whose rules explicitly permit automated engine play. This
+software must not be used to bypass fair-play rules, platform restrictions,
+CAPTCHAs, account controls, or anti-cheat systems.

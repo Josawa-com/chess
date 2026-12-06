@@ -2,18 +2,20 @@
 
 **Local Chess Intelligence & Browser Observation System** for Windows 11.
 
-NEXUS CHESS AI is a local-only terminal application. It observes a chessboard in
-an authorized browser, validates the position with `python-chess`, analyzes it
-with a persistent local Stockfish UCI process, and reports actual engine output.
-Phase 5 composes the Phase 1–4 stack into a bounded autonomous game session:
-event-driven observation, stable-position confirmation, reconciliation, Stockfish
-selection, legal validation, guarded `SendInput`, post-move verification, recovery,
-session persistence, and safe stop. Execution remains limited to explicitly
-authorized loopback fixtures; remote targets are observe-only. It does not play
-autonomously on competitive human matches.
+NEXUS CHESS AI 1.0.0 is the Phase 6 optimization, hardening, and Windows release.
+It composes the Phase 1-5 stack into a bounded autonomous game session:
+event-driven observation, stable-position confirmation, reconciliation, persistent
+Stockfish selection, legal validation, guarded `SendInput`, post-move verification,
+recovery, SQLite session history, diagnostics, benchmarks, and safe stop.
+Execution remains limited to explicitly authorized loopback fixtures/sandboxes;
+remote targets are observe-only. It does not play autonomously on competitive
+human matches.
 
-> **Current status: Phase 5 — Autonomous Chess Orchestration & Game Loop.**
-> Phases 1–4 remain green. Phase 6 has not started.
+> **Current status: Phase 6 complete - 1.0.0 RELEASE CANDIDATE.**
+> The portable Windows CLI and per-user installer script work. The executable is
+> unsigned; a clean Windows VM and 30-minute soak were not available. See
+> [`docs/PHASE_6_TEST_REPORT.md`](docs/PHASE_6_TEST_REPORT.md) and
+> [`docs/FINAL_PROJECT_REPORT.md`](docs/FINAL_PROJECT_REPORT.md).
 
 ## Safety and intended use
 
@@ -42,9 +44,25 @@ autonomously on competitive human matches.
 - Google Chrome 136+ for browser integration (tested with 157.0.8103.81)
 - Playwright via the `browser` group for Chrome/CDP work
 - Local Stockfish binary (tested with official Stockfish 19)
-- MSS + OpenCV + NumPy + Pillow via the `perception` group for Phase 4
+- MSS + OpenCV + NumPy + Pillow via the `perception` group
 
 ## Install
+
+Portable release (recommended for end users):
+
+```powershell
+# Extract release/NEXUS-CHESS-AI/portable/NEXUS-CHESS-AI-1.0.0.zip
+.\chess-ai.exe --version
+.\chess-ai.exe doctor
+```
+
+Per-user install script:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\installer\install.ps1 -AddToPath
+```
+
+Source install:
 
 ```powershell
 uv sync --python 3.12 --group browser --group perception
@@ -136,6 +154,37 @@ uv run chess-ai session resume
 uv run chess-ai session stop
 uv run chess-ai session emergency-stop
 uv run chess-ai session report
+```
+
+### Release quick path (1.0.0)
+
+```powershell
+# 1. Install/extract portable
+.\chess-ai.exe --version
+
+# 2. Configure (optional)
+$env:CHESS_AI_DATA_DIR = "$env:LOCALAPPDATA\NexusChessAI"
+
+# 3. Doctor
+.\chess-ai.exe doctor
+
+# 4. Launch dedicated Chrome
+.\chess-ai.exe browser launch
+
+# 5. Inspect browser
+.\chess-ai.exe browser tabs
+.\chess-ai.exe browser inspect --tab <tab-id>
+
+# 6. Analyze a local chess position
+.\chess-ai.exe analyze --fen "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
+# 7. Authorized sandbox test (local fixture only)
+.\chess-ai.exe start --color white --target local-fixture --mode execute `
+  --url http://127.0.0.1:8765/index.html --max-cycles 2
+
+# 8. Stop
+.\chess-ai.exe session stop
+.\chess-ai.exe stop
 ```
 
 `--mode observe` never analyzes or executes. `--mode analyze` runs Stockfish and
@@ -244,7 +293,8 @@ When no interactive desktop is available it is reported as BLOCKED (skip), not
 substituted with a mock pass. Real engine tests use a verified local Stockfish
 binary and are skipped with a reason when unavailable.
 
-See [Phase 5 test report](docs/PHASE_5_TEST_REPORT.md).
+See [Phase 6 test report](docs/PHASE_6_TEST_REPORT.md) and
+[final project report](docs/FINAL_PROJECT_REPORT.md).
 
 ## Documentation
 
@@ -269,7 +319,18 @@ See [Phase 5 test report](docs/PHASE_5_TEST_REPORT.md).
 - [Windows mouse automation](docs/WINDOWS_MOUSE_AUTOMATION.md)
 - [Execution safety](docs/EXECUTION_SAFETY.md)
 - [Six-phase roadmap](docs/PROJECT_ROADMAP.md)
-- [Phase 5 test report](docs/PHASE_5_TEST_REPORT.md)
+- [Phase 6 test report](docs/PHASE_6_TEST_REPORT.md)
+- [Final project report](docs/FINAL_PROJECT_REPORT.md)
+- [Installation](docs/INSTALLATION.md)
+- [User guide](docs/USER_GUIDE.md)
+- [CLI reference](docs/CLI_REFERENCE.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Performance report](docs/PERFORMANCE_REPORT.md)
+- [Security review](docs/SECURITY_REVIEW.md)
+- [Dependency/license audit](docs/DEPENDENCY_LICENSE_AUDIT.md)
+- [Release checklist](docs/RELEASE_CHECKLIST.md)
+- [Changelog](CHANGELOG.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Roadmap
 
@@ -279,10 +340,11 @@ See [Phase 5 test report](docs/PHASE_5_TEST_REPORT.md).
 | 2 | Chrome Integration & Browser Observer | Complete |
 | 3 | Chess Intelligence & Stockfish | Complete |
 | 4 | Perception & Guarded Mouse Execution | Complete |
-| 5 | Autonomous Chess Orchestration & Game Loop | **Complete** |
-| 6 | Optimization & Release | Not started |
+| 5 | Autonomous Chess Orchestration & Game Loop | Complete |
+| 6 | Optimization, Hardening & Windows Release | **Release candidate** |
 
-The long-term performance target remains **p95 under 5 seconds** from
-opponent-move detection to verified move in Phase 6. Phase 5 measures local
-observation, reconciliation, analysis, execution, and verification; it does not
-claim a Phase 6 production p95.
+The measured completed-cycle p95 is **1.85 s** on the tested local fixture
+(84/100 execution attempts completed under human desktop interference; 10/10 in
+a controlled follow-up). See [PERFORMANCE_REPORT.md](docs/PERFORMANCE_REPORT.md).
+The release is classified **RELEASE CANDIDATE**, not an unqualified production
+release.

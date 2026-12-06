@@ -7,6 +7,7 @@ history and analysis tables arrive with the chess phases, not before.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import sqlite3
 import threading
@@ -126,7 +127,7 @@ class Database:
     def _initialize_sync(self) -> None:
         with self._lock:
             self._path.parent.mkdir(parents=True, exist_ok=True)
-            with sqlite3.connect(self._path) as connection:
+            with contextlib.closing(sqlite3.connect(self._path)) as connection:
                 connection.execute("PRAGMA journal_mode=WAL")
                 connection.execute("PRAGMA foreign_keys=ON")
                 connection.executescript(_SCHEMA)
@@ -155,7 +156,7 @@ class Database:
             return False
 
     def _health_sync(self) -> bool:
-        with self._lock, sqlite3.connect(self._path) as connection:
+        with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
             row = connection.execute(
                 "SELECT value FROM schema_meta WHERE key = 'schema_version'"
             ).fetchone()
@@ -176,7 +177,7 @@ class Database:
     def _append_event_sync(self, event: Event) -> int:
         payload = json.dumps(dict(event.payload), ensure_ascii=False, default=str)
         occurred_at = event.timestamp.astimezone(UTC).isoformat()
-        with self._lock, sqlite3.connect(self._path) as connection:
+        with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
             cursor = connection.execute(
                 "INSERT INTO event_log(occurred_at, event, payload_json) VALUES(?, ?, ?)",
                 (occurred_at, event.name, payload),
@@ -190,7 +191,7 @@ class Database:
         return int(await asyncio.to_thread(self._count_events_sync))
 
     def _count_events_sync(self) -> int:
-        with self._lock, sqlite3.connect(self._path) as connection:
+        with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
             row = connection.execute("SELECT COUNT(*) FROM event_log").fetchone()
             return int(row[0]) if row else 0
 
@@ -201,7 +202,7 @@ class Database:
         return await asyncio.to_thread(self._recent_events_sync, safe_limit)
 
     def _recent_events_sync(self, limit: int) -> list[StoredEvent]:
-        with self._lock, sqlite3.connect(self._path) as connection:
+        with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
             rows = connection.execute(
                 "SELECT id, occurred_at, event, payload_json "
                 "FROM event_log ORDER BY id DESC LIMIT ?",
@@ -222,6 +223,106 @@ class Database:
                 )
             )
         return result
+
+    async def status(self) -> DatabaseStatus:
+        return await asyncio.to_thread(self._status_sync)
+
+    def _status_sync(self) -> DatabaseStatus:
+        exists = self._path.is_file()
+        size = self._path.stat().st_size if exists else 0
+        if not exists:
+            return DatabaseStatus(
+                path=self._path,
+                exists=False,
+                size_bytes=0,
+                schema_version=None,
+                integrity="missing",
+                ok=False,
+                tables={},
+            )
+        try:
+            with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
+                schema_row = connection.execute(
+                    "SELECT value FROM schema_meta WHERE key = 'schema_version'"
+                ).fetchone()
+                integrity_row = connection.execute("PRAGMA integrity_check").fetchone()
+                integrity = str(integrity_row[0]) if integrity_row else "unknown"
+                tables: dict[str, int] = {}
+                for table in (
+                    "event_log",
+                    "game_sessions",
+                    "game_events",
+                    "game_moves",
+                ):
+                    try:
+                        count = connection.execute(
+                            f"SELECT COUNT(*) FROM {table}"
+                        ).fetchone()
+                        tables[table] = int(count[0]) if count else 0
+                    except sqlite3.Error:
+                        tables[table] = -1
+            version = int(schema_row[0]) if schema_row else None
+            return DatabaseStatus(
+                path=self._path,
+                exists=True,
+                size_bytes=size,
+                schema_version=version,
+                integrity=integrity,
+                ok=integrity == "ok" and version == _SCHEMA_VERSION,
+                tables=tables,
+            )
+        except sqlite3.Error as exc:
+            log.error(
+                "database status failed",
+                extra={"event": "database.status_failed", "data": {"error": str(exc)}},
+            )
+            return DatabaseStatus(
+                path=self._path,
+                exists=True,
+                size_bytes=size,
+                schema_version=None,
+                integrity=f"error: {exc}",
+                ok=False,
+                tables={},
+            )
+
+    async def verify(self) -> DatabaseStatus:
+        return await self.status()
+
+    async def backup(self, destination: Path) -> Path:
+        try:
+            return await asyncio.to_thread(self._backup_sync, destination)
+        except Exception as exc:
+            raise StorageError(
+                "database backup failed",
+                details={"path": str(self._path), "destination": str(destination)},
+            ) from exc
+
+    def _backup_sync(self, destination: Path) -> Path:
+        destination = destination.expanduser()
+        if not self._path.is_file():
+            raise StorageError("database does not exist", details={"path": str(self._path)})
+        if destination.resolve() == self._path.resolve():
+            raise StorageError("backup destination must differ from the live database")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        temporary = destination.with_suffix(destination.suffix + ".tmp")
+        with (
+            self._lock,
+            contextlib.closing(sqlite3.connect(self._path)) as source,
+            contextlib.closing(sqlite3.connect(temporary)) as target,
+        ):
+            source.backup(target)
+            target.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            target.commit()
+        check = sqlite3.connect(temporary)
+        try:
+            row = check.execute("PRAGMA integrity_check").fetchone()
+            if not row or str(row[0]) != "ok":
+                raise StorageError("backup integrity check failed")
+        finally:
+            check.close()
+        temporary.replace(destination)
+        return destination
 
     @staticmethod
     def utc_now() -> datetime:
@@ -280,7 +381,7 @@ class Database:
         current_position_id: str | None,
     ) -> None:
         data = json.dumps(dict(payload), ensure_ascii=False, default=str)
-        with self._lock, sqlite3.connect(self._path) as connection:
+        with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
             connection.execute(
                 "INSERT INTO game_sessions("
                 "session_id, started_at, updated_at, status, target, player_color, "
@@ -312,7 +413,7 @@ class Database:
         return await asyncio.to_thread(self._load_session_sync, session_id)
 
     def _load_session_sync(self, session_id: str) -> dict[str, Any] | None:
-        with self._lock, sqlite3.connect(self._path) as connection:
+        with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
             row = connection.execute(
                 "SELECT payload_json FROM game_sessions WHERE session_id = ?",
                 (session_id,),
@@ -325,7 +426,7 @@ class Database:
         return await asyncio.to_thread(self._latest_session_sync)
 
     def _latest_session_sync(self) -> dict[str, Any] | None:
-        with self._lock, sqlite3.connect(self._path) as connection:
+        with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
             row = connection.execute(
                 "SELECT payload_json FROM game_sessions "
                 "ORDER BY updated_at DESC LIMIT 1"
@@ -365,7 +466,7 @@ class Database:
     ) -> int:
         data = json.dumps(dict(payload), ensure_ascii=False, default=str)
         occurred_at = datetime.now(UTC).isoformat()
-        with self._lock, sqlite3.connect(self._path) as connection:
+        with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
             cursor = connection.execute(
                 "INSERT INTO game_events(session_id, occurred_at, event_type, payload_json) "
                 "VALUES(?, ?, ?, ?)",
@@ -390,7 +491,7 @@ class Database:
         session_id: str,
         limit: int,
     ) -> list[StoredGameEvent]:
-        with self._lock, sqlite3.connect(self._path) as connection:
+        with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
             rows = connection.execute(
                 "SELECT id, occurred_at, event_type, payload_json FROM game_events "
                 "WHERE session_id = ? ORDER BY id ASC LIMIT ?",
@@ -452,7 +553,7 @@ class Database:
     ) -> int:
         data = json.dumps(dict(payload), ensure_ascii=False, default=str)
         occurred_at = datetime.now(UTC).isoformat()
-        with self._lock, sqlite3.connect(self._path) as connection:
+        with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
             cursor = connection.execute(
                 "INSERT INTO game_moves("
                 "session_id, ply, occurred_at, move_uci, move_san, "
@@ -484,7 +585,7 @@ class Database:
         return await asyncio.to_thread(self._session_moves_sync, session_id, safe_limit)
 
     def _session_moves_sync(self, session_id: str, limit: int) -> list[StoredGameMove]:
-        with self._lock, sqlite3.connect(self._path) as connection:
+        with self._lock, contextlib.closing(sqlite3.connect(self._path)) as connection:
             rows = connection.execute(
                 "SELECT id, occurred_at, ply, move_uci, move_san, position_id, result, "
                 "payload_json FROM game_moves WHERE session_id = ? "
@@ -504,6 +605,17 @@ class Database:
             )
             for row in rows
         ]
+
+
+@dataclass(frozen=True, slots=True)
+class DatabaseStatus:
+    path: Path
+    exists: bool
+    size_bytes: int
+    schema_version: int | None
+    integrity: str
+    ok: bool
+    tables: Mapping[str, int]
 
 
 @dataclass(frozen=True, slots=True)

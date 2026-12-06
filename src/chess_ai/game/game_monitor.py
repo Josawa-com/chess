@@ -57,6 +57,14 @@ class GameMonitor:
     def last_event_at(self) -> datetime | None:
         return self._last_event_at
 
+    @property
+    def observer_stats(self) -> dict[str, object] | None:
+        stats = getattr(self._observer, "stats", None)
+        if stats is None:
+            return None
+        payload = stats.to_dict()
+        return payload if isinstance(payload, dict) else None
+
     async def start(self) -> None:
         if self._started:
             return

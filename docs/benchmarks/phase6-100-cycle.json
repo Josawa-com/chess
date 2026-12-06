@@ -1,0 +1,4366 @@
+{
+  "name": "phase6-100-cycles",
+  "system": {
+    "os": "Windows 11 (10.0.26300)",
+    "python": "3.12.16",
+    "machine": "AMD64",
+    "cpu_count": 12,
+    "cpu_name": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "ram_mb": 16071,
+    "monitors": [
+      {
+        "monitor_id": "\\\\.\\DISPLAY1",
+        "name": "\\\\.\\DISPLAY1",
+        "left": 0,
+        "top": 0,
+        "width": 1920,
+        "height": 1080,
+        "dpi_x": 120,
+        "dpi_y": 120,
+        "scale": 1.25,
+        "is_primary": true
+      }
+    ],
+    "chrome": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "stockfish": "C:\\Users\\bahar\\OneDrive\\Documents\\rezka\\aicatur\\engines\\stockfish\\stockfish.exe sha256=45bc8e496914",
+    "git_commit": "7a3a0f88d31dd231c988962565e4d2beb17f72eb",
+    "captured_at": "2026-12-06T11:08:57.702564Z"
+  },
+  "configuration": {
+    "cycles": 100,
+    "execute": true,
+    "analysis_time_s": 0.15,
+    "multipv": 1,
+    "stockfish_threads": 2,
+    "stockfish_hash_mb": 128,
+    "execution_mode": "enabled"
+  },
+  "summaries": {
+    "synthetic_board_detection": {
+      "name": "synthetic_board_detection",
+      "count": 100,
+      "minimum_ms": 46.758,
+      "maximum_ms": 180.409,
+      "mean_ms": 108.575,
+      "median_ms": 114.784,
+      "p90_ms": 132.376,
+      "p95_ms": 138.638,
+      "p99_ms": 176.765,
+      "stddev_ms": 29.028
+    },
+    "synthetic_piece_recognition": {
+      "name": "synthetic_piece_recognition",
+      "count": 100,
+      "minimum_ms": 5.844,
+      "maximum_ms": 78.0,
+      "mean_ms": 19.986,
+      "median_ms": 19.963,
+      "p90_ms": 24.953,
+      "p95_ms": 27.048,
+      "p99_ms": 67.374,
+      "stddev_ms": 10.139
+    },
+    "synthetic_fen_validation": {
+      "name": "synthetic_fen_validation",
+      "count": 100,
+      "minimum_ms": 0.144,
+      "maximum_ms": 6.367,
+      "mean_ms": 0.417,
+      "median_ms": 0.367,
+      "p90_ms": 0.501,
+      "p95_ms": 0.559,
+      "p99_ms": 0.881,
+      "stddev_ms": 0.613
+    },
+    "synthetic_reconciliation": {
+      "name": "synthetic_reconciliation",
+      "count": 100,
+      "minimum_ms": 0.238,
+      "maximum_ms": 2.341,
+      "mean_ms": 0.658,
+      "median_ms": 0.612,
+      "p90_ms": 0.975,
+      "p95_ms": 1.071,
+      "p99_ms": 1.306,
+      "stddev_ms": 0.294
+    },
+    "synthetic_move_validation": {
+      "name": "synthetic_move_validation",
+      "count": 100,
+      "minimum_ms": 0.024,
+      "maximum_ms": 0.269,
+      "mean_ms": 0.054,
+      "median_ms": 0.043,
+      "p90_ms": 0.074,
+      "p95_ms": 0.092,
+      "p99_ms": 0.2,
+      "stddev_ms": 0.032
+    },
+    "synthetic_coordinate_mapping": {
+      "name": "synthetic_coordinate_mapping",
+      "count": 100,
+      "minimum_ms": 0.043,
+      "maximum_ms": 0.499,
+      "mean_ms": 0.103,
+      "median_ms": 0.091,
+      "p90_ms": 0.138,
+      "p95_ms": 0.157,
+      "p99_ms": 0.32,
+      "stddev_ms": 0.059
+    },
+    "live_observation": {
+      "name": "live_observation",
+      "count": 100,
+      "minimum_ms": 73.605,
+      "maximum_ms": 262.787,
+      "mean_ms": 117.554,
+      "median_ms": 109.529,
+      "p90_ms": 148.218,
+      "p95_ms": 154.524,
+      "p99_ms": 192.217,
+      "stddev_ms": 24.773
+    },
+    "live_reconciliation": {
+      "name": "live_reconciliation",
+      "count": 100,
+      "minimum_ms": 0.337,
+      "maximum_ms": 3.674,
+      "mean_ms": 0.543,
+      "median_ms": 0.444,
+      "p90_ms": 0.734,
+      "p95_ms": 0.801,
+      "p99_ms": 1.313,
+      "stddev_ms": 0.356
+    },
+    "live_analysis": {
+      "name": "live_analysis",
+      "count": 100,
+      "minimum_ms": 151.317,
+      "maximum_ms": 894.716,
+      "mean_ms": 160.929,
+      "median_ms": 153.297,
+      "p90_ms": 155.371,
+      "p95_ms": 156.24,
+      "p99_ms": 160.19,
+      "stddev_ms": 73.761
+    },
+    "live_validation_mapping": {
+      "name": "live_validation_mapping",
+      "count": 100,
+      "minimum_ms": 0.047,
+      "maximum_ms": 0.611,
+      "mean_ms": 0.067,
+      "median_ms": 0.056,
+      "p90_ms": 0.085,
+      "p95_ms": 0.098,
+      "p99_ms": 0.106,
+      "stddev_ms": 0.056
+    },
+    "live_execution": {
+      "name": "live_execution",
+      "count": 84,
+      "minimum_ms": 1241.687,
+      "maximum_ms": 1629.864,
+      "mean_ms": 1312.433,
+      "median_ms": 1302.248,
+      "p90_ms": 1368.183,
+      "p95_ms": 1421.011,
+      "p99_ms": 1563.55,
+      "stddev_ms": 59.359
+    },
+    "live_verification": {
+      "name": "live_verification",
+      "count": 84,
+      "minimum_ms": 29.876,
+      "maximum_ms": 109.777,
+      "mean_ms": 55.073,
+      "median_ms": 54.444,
+      "p90_ms": 61.889,
+      "p95_ms": 63.326,
+      "p99_ms": 96.361,
+      "stddev_ms": 10.809
+    },
+    "live_total_cycle": {
+      "name": "live_total_cycle",
+      "count": 84,
+      "minimum_ms": 1615.992,
+      "maximum_ms": 2800.046,
+      "mean_ms": 1724.701,
+      "median_ms": 1702.432,
+      "p90_ms": 1792.921,
+      "p95_ms": 1851.453,
+      "p99_ms": 1958.212,
+      "stddev_ms": 131.156
+    }
+  },
+  "samples": [
+    {
+      "name": "live_observation",
+      "duration_ms": 146.854,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4292000085115433,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 894.7163999546319,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.09759992826730013,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1629.8635000130162,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 55.721000069752336,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 2800.0455999281257,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 106.581,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.408999971114099,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 151.37039998080581,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.07469998672604561,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1421.0109000559896,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 96.3610999751836,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1857.5519999722019,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 103.635,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3896999405696988,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.65479998197407,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.055299955420196056,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1294.2791000241414,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 63.32640000618994,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1697.6809999905527,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 118.75,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4876999882981181,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.64519990887493,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06150000263005495,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1312.8376000095159,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 109.77720003575087,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1764.466300024651,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 106.34,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.43459993321448565,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.83329999167472,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05880009848624468,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1294.503999990411,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 44.24469999503344,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1679.8559000017121,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 95.363,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.42559998109936714,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.14030006993562,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.08639995940029621,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1327.4659999879077,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 54.78919995948672,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1708.4883999777958,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 142.369,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.7959000067785382,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.96149998903275,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06919994484633207,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1303.0331999761984,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 53.35359997116029,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1727.442300063558,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 122.333,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.44079998042434454,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.73530006036162,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05749997217208147,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1328.4128999803215,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 56.833500042557716,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1712.8344000084326,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 122.929,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4561999812722206,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.2798000369221,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06850005593150854,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1319.2532999673858,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 62.55230004899204,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1738.025899976492,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 113.761,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3695000195875764,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 156.312600011006,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05370005965232849,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1452.7952999342233,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 52.550200023688376,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1851.4532999834046,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 162.397,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3961999900639057,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.23400003742427,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05810009315609932,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1334.3684000428766,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 39.371300023049116,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1778.0090000014752,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 103.056,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.43370004277676344,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.10720000322908,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.053699943237006664,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1288.1201000418514,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 54.48300007265061,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1684.6250999951735,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 109.482,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4344999324530363,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.5378000009805,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05829997826367617,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1327.6991000166163,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 54.66070002876222,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1730.8613000204787,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 89.059,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6691999733448029,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.75529997982085,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.056299963034689426,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1318.3928000507876,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 59.18820004444569,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1704.1053000139073,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 144.946,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5196999991312623,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.43449998181313,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06500002928078175,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1288.8670000247657,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 44.09700003452599,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1706.7875999491662,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 91.322,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.37320004776120186,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 151.95199998561293,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.0564999645575881,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1295.6715000327677,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 51.46079999394715,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1671.9511999981478,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 97.407,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4160999087616801,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.02710002288222,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.10299996938556433,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1417.9200999205932,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 52.3435000795871,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1792.9210000438616,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 107.32,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4018999170511961,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.8886000160128,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.055900076404213905,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1309.9308999953791,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 57.160899974405766,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1710.322399972938,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 154.524,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 1.093100057914853,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.93020007852465,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.050200033001601696,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1304.5518000144511,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 57.71449999883771,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1755.1788999699056,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 109.127,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.38159999530762434,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.73969997745007,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.04810001701116562,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1314.9894999805838,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 58.68000001646578,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1715.2796000009403,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 115.783,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.41280000004917383,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.56870002485812,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05159992724657059,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1306.0911999782547,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 58.10320004820824,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1716.3738999515772,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 111.315,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6194000598043203,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 151.72500000335276,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.0619000056758523,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1332.0197999710217,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 58.05529991630465,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1730.3219999885187,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 139.02,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.398899894207716,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 155.19780002068728,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05250005051493645,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1284.8846999695525,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 38.93089992925525,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1699.3722000624985,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 107.568,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.37489994429051876,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 155.47810005955398,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05819997750222683,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1252.9327999800444,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 54.20709995087236,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1649.9545000260696,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 105.734,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5273999413475394,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.40739996079355,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.0616998877376318,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1317.7416999824345,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 50.753400078974664,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1706.959499977529,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 105.089,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.610699993558228,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.226300095208,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05010003224015236,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1307.052299962379,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 51.48620007093996,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1699.8746999306604,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 127.015,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.40579994674772024,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 151.87110006809235,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05979998968541622,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1305.4775999626145,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 51.250900025479496,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1712.8629999933764,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 105.573,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.40959997568279505,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.43150007538497,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.050600036047399044,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1319.291300023906,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 50.883400021120906,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1711.2291000084952,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 105.23,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3869000356644392,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 155.00420005992055,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.060999998822808266,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1396.9955999637023,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 55.21320004481822,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1794.6093000937253,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 111.943,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5756000755354762,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.84489989466965,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.09809993207454681,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1304.6006000367925,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 55.73650007136166,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1704.2943000560626,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 146.151,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5769000854343176,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.48849999625236,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05319993942975998,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1305.3179000271484,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 56.655900087207556,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1733.532699989155,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 114.591,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6596000166609883,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 155.37070005666465,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.08570007048547268,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1321.2180000264198,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 54.987299954518676,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1720.4791000112891,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 113.481,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.354900024831295,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.6263999985531,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.055900076404213905,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1286.2730000633746,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 50.551399937830865,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1678.1195999355987,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 115.911,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.38810004480183125,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.88249996956438,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05430006422102451,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1295.2100000111386,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 56.58360000234097,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1707.5921000214294,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 158.812,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.37779996637254953,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.80099997855723,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05709996912628412,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1269.9537000153214,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 57.56749992724508,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1729.4128000503406,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 110.374,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5468999734148383,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.86030003335327,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06770004983991385,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1275.3681999165565,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 56.34789995383471,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1672.1470999764279,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 90.535,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.8113000076264143,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.3533000620082,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.060999998822808266,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1300.6780999712646,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 53.95289999432862,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1681.809699977748,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 108.653,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4257999826222658,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.25199998915195,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.0545999500900507,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1290.15839996282,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 54.42940001375973,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1685.4390000225976,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 143.722,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 1.312799984589219,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.26950000599027,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05149992648512125,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1241.687300032936,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 53.83680004160851,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1668.3668000623584,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 106.228,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3662001108750701,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.00129994284362,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.048600020818412304,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1286.5247000008821,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 53.48800006322563,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1679.5033999951556,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 111.226,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.7567999418824911,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.5954999960959,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06869994103908539,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1264.4094999413937,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 54.96869992930442,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1659.4457000028342,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 101.856,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.40170003194361925,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.04580004885793,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06329989992082119,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1280.2897000219673,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 57.16739990748465,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1679.208599962294,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 150.507,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.42699999175965786,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.57649996783584,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.04979991354048252,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1384.4441999681294,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 53.030399954877794,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1826.5047000022605,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 113.411,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6117000011727214,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.63869997579604,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.0564999645575881,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1329.172599944286,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 57.571800076402724,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1711.7083000484854,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 109.576,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4143000114709139,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.32399995531887,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.080699915997684,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1272.9642000049353,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 57.42730002384633,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1672.0218000700697,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 104.917,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3662999952211976,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 160.19039996899664,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.07299997378140688,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1266.1386999534443,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 59.54259994905442,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1658.5048999404535,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 148.218,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.380899989977479,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.05719997175038,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05310005508363247,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1298.9450000459328,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 57.07019998226315,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1740.5128999380395,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 109.828,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.9559000609442592,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.07059993594885,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.0510999234393239,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1274.305099970661,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 62.81889998354018,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1679.527600063011,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 101.465,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.44490001164376736,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.60030001122504,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.07329997606575489,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1288.2223000051454,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 47.05850000027567,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1678.2156999688596,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 104.683,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5786999827250838,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.6631000926718,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.054200063459575176,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1256.7293000174686,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 52.73460003081709,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1649.4772000005469,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 152.124,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6237000925466418,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.5677999490872,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05859998054802418,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1247.2520000301301,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 29.875900014303625,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1667.41890006233,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 93.369,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6812999490648508,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.10849994421005,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.0754999928176403,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1304.0649000322446,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 54.01510000228882,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1683.8094999548048,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 101.505,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.8013000478968024,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.6047999979928,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.051900045946240425,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1299.043699982576,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 51.80490005295724,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1691.7419000528753,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 110.985,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.35180000122636557,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.24299998953938,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05559995770454407,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1322.1878999611363,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 57.180500007234514,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1719.9931000359356,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 156.464,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.45779999345541,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.62390002701432,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05339994095265865,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1469.507300062105,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 36.705999984405935,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1895.5462999874726,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 113.206,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.45229995157569647,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.9180000545457,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.062000006437301636,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1305.8274000650272,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 59.27570001222193,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1707.9148000339046,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 104.247,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4023000365123153,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 156.85440006200224,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.07920002099126577,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1371.3541999459267,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 51.170699996873736,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1768.6242999043316,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 127.163,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.44070009607821703,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 151.31659992039204,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.0513000413775444,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1360.917300102301,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 44.52829994261265,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1759.4549000496045,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 192.217,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.7299999706447124,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.0032999580726,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.0746001023799181,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1520.4005000414327,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 55.055399890989065,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1993.8231999985874,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 154.217,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4032999277114868,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.433799976483,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.10619999375194311,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1420.2159000560641,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 44.16059993673116,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1837.1929000131786,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 114.683,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6782999262213707,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.05900008045137,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.07489998824894428,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 483.4094999823719,
+      "ok": false,
+      "detail": "pre-execution validation failed: board_not_detected detected=False source=True target=True"
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 131.637,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.7915999740362167,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.61490000598133,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06900005973875523,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 451.54180005192757,
+      "ok": false,
+      "detail": "pre-execution validation failed: board_not_detected detected=False source=True target=True"
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 152.023,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3997000167146325,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.86550005152822,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06239989306777716,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1379.109499976039,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 69.1338999895379,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1835.0592000642791,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 262.787,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 3.6741000367328525,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 156.2404999276623,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.10309997014701366,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1368.1830000132322,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 53.476099972613156,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1928.8480000104755,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 110.41,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3651999868452549,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.85810001660138,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.04809990059584379,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1349.6291000628844,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 62.960200011730194,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1751.3953000307083,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 107.916,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.40309992618858814,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 155.6792000774294,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.07619999814778566,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1331.4310000278056,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 47.7940000128001,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1724.5499000418931,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 101.776,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5591999506577849,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.60119997058064,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06749993190169334,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1353.9348000194877,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 38.1674999371171,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1734.4417000422254,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 121.314,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3527000080794096,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 155.7403999613598,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05559995770454407,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1577.2935999557376,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 43.541999999433756,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1978.0989000573754,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 88.354,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.35099999513477087,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 157.43159991689026,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05259993486106396,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1349.037399981171,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 54.45920000784099,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1715.424600057304,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 107.629,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.7430000696331263,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.3582999361679,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.048600020818412304,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1506.5059999469668,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 53.05049999151379,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1897.274799994193,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 99.719,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3600000636652112,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 156.111599993892,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05509995389729738,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1437.2492000693455,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 63.82220005616546,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1844.069099985063,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 142.225,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.471399980597198,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.23629991710186,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.050900038331747055,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1735.6265999842435,
+      "ok": false,
+      "detail": "pointer did not reach target square: cursor_verified; cursor_mismatch: got 311,610; cursor_mismatch: got 331,466"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 52.633400075137615,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 2173.1350000482053,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 101.6,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5850999150425196,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.3793999115005,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.6113999988883734,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1762.4295999994501,
+      "ok": false,
+      "detail": "actual board does not match the expected post-move FEN"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 51.8455000128597,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 2154.5574999181554,
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 102.047,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4542999668046832,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 155.15320003032684,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05539995618164539,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1563.549799961038,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 53.859899984672666,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1958.2116999663413,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 110.199,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3598000621423125,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.18589999899268,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.08489994797855616,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 491.14139995072037,
+      "ok": false,
+      "detail": "pre-execution validation failed: board_not_detected detected=False source=True target=True"
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 104.55,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.49000000581145287,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.60840009432286,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.055200071074068546,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1260.115300072357,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 95.5373999895528,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1696.289399988018,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 102.053,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.41530001908540726,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.5215000147,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05289993714541197,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1313.7963999761268,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 56.17949995212257,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1706.2378000700846,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 110.129,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6440000142902136,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.21440005209297,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05180004518479109,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1290.7967999344692,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 54.194899974390864,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1685.379600035958,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 108.623,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.7341000018641353,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.5858000172302,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06820005364716053,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1275.3633999964222,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 52.713099983520806,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1670.9988000802696,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 99.361,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.595899997279048,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.14330004528165,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.057399971410632133,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1277.5135000701994,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 57.813100051134825,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1674.6088000945747,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 144.359,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.49100001342594624,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.3801999175921,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06989995017647743,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1309.684899984859,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 49.123400007374585,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1730.0544999307021,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 106.735,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6085999775677919,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 151.90189995337278,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05000003147870302,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1250.4613999044523,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 51.75659991800785,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1639.1817999538034,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 106.814,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5263000493869185,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.49210002366453,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05250005051493645,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1286.3497999496758,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 35.17940000165254,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1658.7002999149263,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 102.355,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5020999815315008,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.25889992527664,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.04880002234131098,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1282.5868000509217,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 53.090799949131906,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1676.8475000280887,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 143.836,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5717000458389521,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.57549993880093,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05679996684193611,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1285.9763000160456,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 51.66990007273853,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1711.079900036566,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 106.253,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3904999466612935,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.91999995335937,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.06330001633614302,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1306.3261000206694,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 54.206700064241886,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1700.7590999128297,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 73.605,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4010000266134739,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.3202999960631,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.047900015488266945,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1273.7251999787986,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 33.61060004681349,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1615.9922999795526,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 110.862,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3741000546142459,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.54150005057454,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.0483999028801918,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1303.1109999865294,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 52.90909996256232,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1696.0384000558406,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 137.748,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.3462000750005245,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.1057999925688,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.050699920393526554,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1310.7546999817714,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 51.597799989394844,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1732.8180000185966,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 102.418,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.44269999489188194,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.07990002818406,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05100003909319639,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1310.7024999335408,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 55.38090004120022,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1704.1924999793991,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 112.407,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.38049998693168163,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.06410002429038,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05180004518479109,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1316.928799962625,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 35.849599982611835,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1689.4248999888077,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 102.038,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.33740000799298286,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.3974000485614,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.05409994628280401,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1290.7668999396265,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 53.70349995791912,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1668.6069999122992,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 140.505,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5518000107258558,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.44450001046062,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.07050007116049528,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1313.5027999524027,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 55.52329996135086,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1740.1684999931604,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 103.164,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.4731999943032861,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.58380002342165,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.04740001168102026,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1294.096100027673,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 51.56399996485561,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1681.2955000204965,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 101.955,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6748999003320932,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 152.45429996866733,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.09330001194030046,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1269.1364999627694,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 61.888900003395975,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1669.922100030817,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 105.379,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.39579998701810837,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.2223999965936,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.04880002234131098,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1297.179299988784,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 62.509499955922365,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1699.9169000191614,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 120.41,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6141000194475055,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 154.26009998191148,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.10349997319281101,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1271.8939000042155,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 55.63449999317527,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1666.9648999813944,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 106.003,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6560999900102615,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.3585999859497,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.051600043661892414,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1266.8956000125036,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 48.53279993403703,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1653.4781000809744,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 100.04,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.6420999998226762,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.90899998601526,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.055999960750341415,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1289.8239999776706,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 55.22039998322725,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1685.8115999493748,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_observation",
+      "duration_ms": 97.996,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_reconciliation",
+      "duration_ms": 0.5233000265434384,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_analysis",
+      "duration_ms": 153.64509995561093,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_validation_mapping",
+      "duration_ms": 0.0510999234393239,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_execution",
+      "duration_ms": 1301.4638000167906,
+      "ok": true,
+      "detail": "expected board state reached"
+    },
+    {
+      "name": "live_verification",
+      "duration_ms": 51.90050008241087,
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live_total_cycle",
+      "duration_ms": 1677.4379999842495,
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "started_at": "2026-12-06T11:08:57.346505Z",
+  "finished_at": "2026-12-06T11:12:13.685434Z",
+  "notes": [],
+  "output_path": null
+}

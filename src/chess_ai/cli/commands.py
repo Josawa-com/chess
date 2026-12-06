@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 import json
 import platform
 import sys
@@ -24,6 +25,7 @@ from chess_ai.bootstrap import (
     create_browser_connector,
     create_game_orchestrator,
 )
+from chess_ai.browser.browser_process import ChromeLocator
 from chess_ai.browser.browser_registry import BrowserRegistry
 from chess_ai.browser.observer_output import ObserverRenderer, stats_payload
 from chess_ai.chess.board_observation import BoardObservation, ObservationCompleteness
@@ -39,6 +41,7 @@ from chess_ai.core.config import Settings, load_settings
 from chess_ai.core.orchestrator import HealthCheck, HealthReport, HealthStatus
 from chess_ai.engine.analysis_manager import AnalysisManager
 from chess_ai.engine.analysis_models import AnalysisBundle
+from chess_ai.engine.engine_locator import EngineLocator
 from chess_ai.engine.engine_models import EngineHealth, EngineInfo, SearchLimit
 from chess_ai.engine.stockfish_engine import StockfishEngine
 from chess_ai.errors import (
@@ -89,17 +92,19 @@ from chess_ai.perception.perception_models import (
     Orientation,
     PerceptionStatus,
 )
+from chess_ai.perception.screen_capture import ScreenCapture
 from chess_ai.perception.square_detector import SquareDetector
 from chess_ai.safety.emergency_stop import EmergencyStop
-from chess_ai.storage.database import Database
+from chess_ai.storage.database import Database, DatabaseStatus
 from chess_ai.version import APP_NAME, PHASE, PROJECT_TAGLINE, __version__
 
 app = typer.Typer(
     name="chess-ai",
     help=(
         f"{APP_NAME}: {PROJECT_TAGLINE}. "
-        "Phase 5 adds an autonomous game loop over the Phase 1-4 browser, "
-        "Stockfish, perception, and guarded execution stack."
+        "Phase 6 is the 1.0.0 hardening and Windows release: reliable local "
+        "sessions over the Phase 1-5 browser, chess, Stockfish, perception, "
+        "execution, and game-loop stack."
     ),
     no_args_is_help=True,
     add_completion=False,
@@ -112,6 +117,10 @@ perception_app = typer.Typer(help="Capture and recognize the board locally.", no
 mouse_app = typer.Typer(help="Inspect Windows mouse/DPI mapping.", no_args_is_help=True)
 execution_app = typer.Typer(help="Guarded local fixture move execution.", no_args_is_help=True)
 session_app = typer.Typer(help="Phase 5 game session control and reports.", no_args_is_help=True)
+database_app = typer.Typer(
+    help="Inspect, verify, and back up local SQLite data.",
+    no_args_is_help=True,
+)
 app.add_typer(config_app, name="config")
 app.add_typer(browser_app, name="browser")
 app.add_typer(engine_app, name="engine")
@@ -120,6 +129,7 @@ app.add_typer(perception_app, name="perception")
 app.add_typer(mouse_app, name="mouse")
 app.add_typer(execution_app, name="execution")
 app.add_typer(session_app, name="session")
+app.add_typer(database_app, name="database")
 
 
 def _version_callback(value: bool) -> None:
@@ -201,8 +211,8 @@ def info() -> None:
     )
     output.console.print(table)
     output.console.print(
-        "\n[dim]Phase 5 adds an autonomous game loop over the Phase 1-4 browser, "
-        "Stockfish, perception, and guarded execution stack.[/dim]"
+        "\n[dim]Phase 6 release 1.0.0: hardened local sessions, diagnostics, "
+        "benchmarks, database tools, and portable Windows CLI packaging.[/dim]"
     )
 
 
@@ -1798,6 +1808,256 @@ def _latest_session_record() -> GameSessionRecord:
     return record
 
 
+@config_app.command("validate")
+def config_validate() -> None:
+    """Validate configuration without connecting to Chrome or Stockfish."""
+
+    try:
+        settings = _settings()
+    except ChessAIError as exc:
+        _fail(exc, code=2)
+    if not settings.data_dir.exists():
+        output.print_error("CONFIG_WARNING", f"data directory will be created: {settings.data_dir}")
+    output.console.print(
+        f"[green]Configuration valid.[/green] data_dir={settings.data_dir} "
+        f"database={settings.database_path}"
+    )
+
+
+@database_app.command("status")
+def database_status(
+    as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
+) -> None:
+    """Show schema, integrity, size, and row counts for the local database."""
+
+    settings = _settings()
+    database = Database(settings.database_path)
+
+    async def _status() -> DatabaseStatus:
+        await database.initialize()
+        try:
+            return await database.status()
+        finally:
+            await database.close()
+
+    status = _run(_status())
+    payload = {
+        "path": str(status.path),
+        "exists": status.exists,
+        "size_bytes": status.size_bytes,
+        "schema_version": status.schema_version,
+        "integrity": status.integrity,
+        "ok": status.ok,
+        "tables": dict(status.tables),
+    }
+    if as_json:
+        output.print_json(payload)
+    else:
+        table = Table(title="Database status")
+        table.add_column("Field", style="bold cyan")
+        table.add_column("Value", overflow="fold")
+        for key, value in payload.items():
+            table.add_row(key, str(value))
+        output.console.print(table)
+    if not status.ok:
+        raise typer.Exit(code=1)
+
+
+@database_app.command("verify")
+def database_verify() -> None:
+    """Run SQLite integrity/foreign-key checks and verify the schema version."""
+
+    settings = _settings()
+    database = Database(settings.database_path)
+
+    async def _verify() -> DatabaseStatus:
+        await database.initialize()
+        try:
+            return await database.verify()
+        finally:
+            await database.close()
+
+    status = _run(_verify())
+    output.print_json(
+        {
+            "path": str(status.path),
+            "ok": status.ok,
+            "integrity": status.integrity,
+            "schema_version": status.schema_version,
+            "tables": dict(status.tables),
+        }
+    )
+    if not status.ok:
+        raise typer.Exit(code=1)
+
+
+@database_app.command("backup")
+def database_backup(
+    output_path: Annotated[
+        Path | None,
+        typer.Option("--output", help="Backup file path."),
+    ] = None,
+) -> None:
+    """Create an integrity-checked SQLite backup without deleting live data."""
+
+    settings = _settings()
+    database = Database(settings.database_path)
+    destination = output_path or (
+        settings.data_dir
+        / "backups"
+        / f"chess-ai-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}.db"
+    )
+
+    async def _backup() -> Path:
+        await database.initialize()
+        try:
+            return await database.backup(destination)
+        finally:
+            await database.close()
+
+    try:
+        path = _run(_backup())
+    except ChessAIError as exc:
+        _fail(exc, code=1)
+    output.console.print(f"[green]Backup written:[/green] {path}")
+
+
+@app.command("diagnostics")
+def diagnostics() -> None:
+    """Print a privacy-safe release diagnostic bundle."""
+
+    settings = _settings()
+    database = Database(settings.database_path)
+
+    async def _db() -> DatabaseStatus:
+        try:
+            await database.initialize()
+            return await database.status()
+        finally:
+            await database.close()
+
+    db_status = _run(_db())
+    chrome: dict[str, object]
+    try:
+        chrome_installation = ChromeLocator(
+            settings.browser.chrome_executable
+        ).discover()
+        chrome = {
+            "available": True,
+            "version_unknown": False,
+            "path": str(chrome_installation.path),
+        }
+    except Exception:
+        chrome = {"available": False}
+    engine: dict[str, object]
+    try:
+        engine_installation = EngineLocator(settings.engine).discover()
+        engine = {
+            "available": True,
+            "path": str(engine_installation.path),
+            "sha256": engine_installation.sha256,
+            "verified_checksum": engine_installation.verified_checksum,
+        }
+    except Exception:
+        engine = {"available": False}
+    monitors: list[dict[str, object]] = []
+    with suppress(Exception):
+        monitors = [item.model_dump() for item in ScreenCapture().list_monitors()]
+    emergency = EmergencyStop(settings.emergency_stop_path).status()
+    payload = {
+        "version": __version__,
+        "phase": PHASE,
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "data_dir": str(settings.data_dir),
+        "logs_dir": str(settings.logs_dir),
+        "database": {
+            "path": str(db_status.path),
+            "ok": db_status.ok,
+            "integrity": db_status.integrity,
+            "schema_version": db_status.schema_version,
+        },
+        "monitors": monitors,
+        "chrome": chrome,
+        "stockfish": engine,
+        "execution_mode": settings.execution.mouse_execution_mode,
+        "game_mode": settings.game.mode,
+        "emergency_stop": {
+            "engaged": emergency.engaged,
+            "reason": emergency.reason,
+        },
+    }
+    output.print_json(payload)
+
+
+@app.command("logs")
+def logs(
+    lines: int = typer.Option(80, "--lines", min=1, max=5000),
+) -> None:
+    """Show the tail of the structured application log."""
+
+    settings = _settings()
+    path = settings.logs_dir / settings.logging.file_name
+    if not path.is_file():
+        output.print_error("LOGS_ERROR", f"log file does not exist: {path}")
+        raise typer.Exit(code=1)
+    content = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    for line in content[-max(1, min(lines, 5000)):]:
+        output.console.print(line, markup=False, highlight=False)
+
+
+@app.command("benchmark")
+def benchmark(
+    cycles: int = typer.Option(100, "--cycles", min=1, max=1000),
+    execute: bool = typer.Option(
+        False,
+        "--execute/--no-execute",
+        help="Include real authorized mouse execution in live cycles.",
+    ),
+    live: bool = typer.Option(
+        True,
+        "--live/--no-live",
+        help="Run the local fixture/Chrome/Stockfish pipeline.",
+    ),
+    output_path: Annotated[
+        Path | None,
+        typer.Option("--output", help="JSON output path."),
+    ] = None,
+) -> None:
+    """Run component and real local-fixture benchmarks; save JSON/CSV evidence."""
+
+    settings = _settings()
+    if execute and settings.execution.mouse_execution_mode != "enabled":
+        output.print_error(
+            "EXECUTION_DISABLED",
+            "set CHESS_AI_EXECUTION__MOUSE_EXECUTION_MODE=enabled for --execute",
+        )
+        raise typer.Exit(code=2)
+    from performance.benchmark_runner import BenchmarkRunner
+    from performance.performance_report import print_report, save_csv, save_json
+
+    runner = BenchmarkRunner(
+        settings,
+        cycles=cycles,
+        execute=execute,
+        live=live,
+    )
+    try:
+        result = _run(runner.run())
+    except ChessAIError as exc:
+        _fail(exc, code=1)
+    destination = output_path or (
+        settings.data_dir
+        / "performance"
+        / f"benchmark-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}.json"
+    )
+    saved = save_json(result, destination)
+    save_csv(result, saved.with_suffix(".csv"))
+    print_report(result.model_copy(update={"output_path": str(saved)}))
+    if live and any("BLOCKED/FAILED" in note for note in result.notes):
+        raise typer.Exit(code=1)
+
+
 @app.command("doctor")
 def doctor() -> None:
     """Run real startup, SQLite, safety, and integration-readiness checks."""
@@ -1809,8 +2069,67 @@ def doctor() -> None:
             if sys.version_info >= (3, 12)
             else HealthStatus.FAIL,
             platform.python_version(),
-        )
+        ),
+        HealthCheck(
+            "windows",
+            HealthStatus.PASS if sys.platform == "win32" else HealthStatus.FAIL,
+            platform.platform(),
+        ),
+        HealthCheck(
+            "perception_dependencies",
+            HealthStatus.PASS
+            if all(
+                importlib.util.find_spec(name) is not None
+                for name in ("cv2", "mss", "numpy", "PIL")
+            )
+            else HealthStatus.FAIL,
+            "OpenCV, MSS, NumPy, Pillow",
+        ),
+        HealthCheck(
+            "playwright",
+            HealthStatus.PASS
+            if importlib.util.find_spec("playwright") is not None
+            else HealthStatus.WARN,
+            "browser automation dependency",
+        ),
+        HealthCheck(
+            "emergency_stop",
+            HealthStatus.PASS
+            if not EmergencyStop(settings.emergency_stop_path).status().engaged
+            else HealthStatus.FAIL,
+            "persisted latch clear",
+        ),
+        HealthCheck(
+            "execution_mode",
+            HealthStatus.WARN
+            if settings.execution.mouse_execution_mode != "enabled"
+            else HealthStatus.PASS,
+            f"mouse mode: {settings.execution.mouse_execution_mode}",
+        ),
     ]
+    try:
+        ChromeLocator(settings.browser.chrome_executable).discover()
+        chrome_check = HealthCheck("chrome_binary", HealthStatus.PASS, "Chrome found")
+    except Exception:
+        chrome_check = HealthCheck(
+            "chrome_binary",
+            HealthStatus.WARN,
+            "Chrome not found; browser phases unavailable",
+        )
+    try:
+        EngineLocator(settings.engine).discover()
+        engine_check = HealthCheck(
+            "stockfish_binary",
+            HealthStatus.PASS,
+            "Stockfish found",
+        )
+    except Exception:
+        engine_check = HealthCheck(
+            "stockfish_binary",
+            HealthStatus.WARN,
+            "Stockfish not found; analysis unavailable",
+        )
+    checks.extend((chrome_check, engine_check))
     application = create_application(settings)
 
     async def _run_doctor() -> HealthReport:

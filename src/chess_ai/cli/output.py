@@ -45,7 +45,8 @@ console = Console()
 
 
 def print_json(payload: Any) -> None:
-    console.print(json.dumps(payload, indent=2, ensure_ascii=False, default=str))
+    text = json.dumps(payload, indent=2, ensure_ascii=False, default=str)
+    print(text)
 
 
 def print_component_status(title: str, status: ComponentStatus) -> None:

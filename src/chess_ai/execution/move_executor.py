@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Awaitable, Callable
 
 import chess
@@ -249,18 +250,28 @@ class MoveExecutor:
                 actual=observed,
                 expected_move_uci=request.uci,
             )
-            if verification.status is ExecutionStatus.UNCERTAIN:
-                observed = await self._observe(
-                    observe_after,
-                    self._settings.verification_timeout_ms,
+            deadline = time.monotonic() + (
+                self._settings.verification_timeout_ms / 1000
+            )
+            while (
+                verification.status
+                in {ExecutionStatus.UNCERTAIN, ExecutionStatus.POSITION_CHANGED}
+                and time.monotonic() < deadline
+            ):
+                await asyncio.sleep(0.08)
+                remaining_ms = max(
+                    100,
+                    int((deadline - time.monotonic()) * 1000),
                 )
-                if observed is not None:
-                    verification = self._verifier.verify(
-                        before_fen=before_fen,
-                        expected_fen_after=expected_fen,
-                        actual=observed,
-                        expected_move_uci=request.uci,
-                    )
+                observed = await self._observe(observe_after, remaining_ms)
+                if observed is None:
+                    break
+                verification = self._verifier.verify(
+                    before_fen=before_fen,
+                    expected_fen_after=expected_fen,
+                    actual=observed,
+                    expected_move_uci=request.uci,
+                )
             status = verification.status
             result = ExecutionResult(
                 status=status,

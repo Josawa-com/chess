@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import ctypes
 import os
+import threading
 from ctypes import wintypes
 from pathlib import Path
 from typing import Any
@@ -49,6 +50,7 @@ _MONITORENUMPROC = ctypes.WINFUNCTYPE(
 )
 
 _dpi_aware = False
+_local_mss = threading.local()
 
 
 def ensure_dpi_awareness() -> None:
@@ -77,6 +79,22 @@ def _mss_factory() -> Any:
     import mss
 
     return getattr(mss, "MSS", mss.mss)
+
+
+def _cached_mss(factory: Any) -> Any:
+    instance = getattr(_local_mss, "instance", None)
+    if instance is None:
+        instance = factory()
+        _local_mss.instance = instance
+    return instance
+
+
+def close_capture_resources() -> None:
+    instance = getattr(_local_mss, "instance", None)
+    if instance is not None:
+        with contextlib.suppress(Exception):
+            instance.close()
+        _local_mss.instance = None
 
 
 class ScreenCapture:
@@ -152,9 +170,9 @@ class ScreenCapture:
             raise PerceptionError(
                 "mss is not installed; run 'uv sync --group perception'"
             ) from exc
-        with factory() as sct:
-            shot = sct.grab({"left": left, "top": top, "width": width, "height": height})
-            image = np.asarray(shot, dtype=np.uint8)[:, :, :3].copy()
+        sct = _cached_mss(factory)
+        shot = sct.grab({"left": left, "top": top, "width": width, "height": height})
+        image = np.asarray(shot, dtype=np.uint8)[:, :, :3].copy()
         if image.shape[0] != height or image.shape[1] != width:
             raise PerceptionError("screen capture returned unexpected dimensions")
         return CapturedFrame(
@@ -208,6 +226,9 @@ class ScreenCapture:
         if not cv2.imwrite(str(path), frame.image):
             raise PerceptionError("could not write screenshot", details={"path": str(path)})
         return path
+
+    def close(self) -> None:
+        close_capture_resources()
 
 
 def validate_capture_region(
@@ -288,8 +309,8 @@ def _monitor_dpi(handle: int) -> tuple[int, int]:
 
 
 def _mss_monitors() -> list[MonitorInfo]:
-    with _mss_factory()() as sct:
-        raw = sct.monitors
+    sct = _cached_mss(_mss_factory())
+    raw = sct.monitors
     result: list[MonitorInfo] = []
     for index, monitor in enumerate(raw):
         if index == 0:

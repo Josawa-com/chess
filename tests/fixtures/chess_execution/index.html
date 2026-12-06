@@ -162,6 +162,22 @@
       return payload;
     };
 
+    window.nexusReset = async function(fen, orientation) {
+      const response = await fetch('/api/reset', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({fen: fen || null, orientation: orientation || 'white'}),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || 'reset failed');
+      }
+      state = payload;
+      selected = null;
+      render();
+      return payload;
+    };
+
     fetchState();
   </script>
 </body>

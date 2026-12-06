@@ -34,3 +34,6 @@ engines/stockfish/*
 Thumbs.db
 .idea/
 .vscode/
+
+# Local release artifacts (large binaries; rebuild with scripts/build_release.py)
+release/

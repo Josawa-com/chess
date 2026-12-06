@@ -16,7 +16,8 @@ NEXUS CHESS AI is a local Windows 11 terminal application that:
 3. analyzes it with a persistent local Stockfish UCI process;
 4. reports actual engine evaluation and variations;
 5. can execute verified moves on an explicitly authorized local fixture;
-6. can run a bounded autonomous session with pause/resume/stop and recovery.
+6. can run a bounded autonomous session with pause/resume/stop and recovery;
+7. can be built as an unsigned portable Windows CLI with per-user install script.
 
 Phase 5 adds the game state machine, session manager, event-driven stable
 observation, opponent detection, idempotency, recovery, checkpoints, and session
@@ -229,7 +230,21 @@ cross-process pause/resume/stop without a global keyboard hook.
 See [GAME_ORCHESTRATION.md](GAME_ORCHESTRATION.md),
 [STATE_MACHINE.md](STATE_MACHINE.md), and [EXECUTION_AUTHORIZATION.md](EXECUTION_AUTHORIZATION.md).
 
-## 11. Security
+## 11. Phase 6 release engineering
+
+- `performance/` provides system metadata, benchmark models, a 100-cycle
+  component/live local-fixture runner, JSON/CSV output, and percentile summaries.
+- `database status/verify/backup` use SQLite connection closing and integrity
+  checks; no destructive automatic restore exists.
+- `diagnostics`, `logs`, `config validate`, and `doctor` provide privacy-safe
+  operational evidence.
+- `scripts/build_release.py` builds a PyInstaller console executable, portable
+  zip, per-user installer scripts, build manifest, release notes, and SHA-256
+  checksums.
+- Runtime safety/validation is unchanged; performance changes do not remove
+  observation, reconciliation, authorization, or post-move verification.
+
+## 12. Security
 
 - Stockfish path is PE-validated; optional SHA-256 pin is enforced.
 - `shell=False`; executable arguments are a list.
@@ -243,7 +258,7 @@ See [GAME_ORCHESTRATION.md](GAME_ORCHESTRATION.md),
 - No credential access, remote execution, or autonomous loop exists.
 - Page/screenshot data remains untrusted input.
 
-## 12. Known limits
+## 13. Known limits
 
 - Stockfish process is persistent only inside a manager/CLI command, not a
   cross-command daemon.
@@ -257,7 +272,7 @@ See [GAME_ORCHESTRATION.md](GAME_ORCHESTRATION.md),
   APIs, not in production telemetry.
 - Phase 6 owns the p95 < 5 s end-to-end target.
 
-## 13. Phase boundaries
+## 14. Phase boundaries
 
 | Phase | Status |
 | --- | --- |
@@ -266,4 +281,4 @@ See [GAME_ORCHESTRATION.md](GAME_ORCHESTRATION.md),
 | 3 Chess intelligence + Stockfish | Complete |
 | 4 Perception + guarded mouse execution | Complete |
 | 5 Autonomous chess loop | Complete |
-| 6 Optimization/release | Not started |
+| 6 Optimization/release | Release candidate |

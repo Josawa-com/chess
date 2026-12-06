@@ -1,0 +1,80 @@
+# Changelog
+
+## 1.0.0 — 2026-12-06 (Phase 6)
+
+Reliability, performance, security, packaging, and release hardening.
+
+### Added
+
+- Phase 6 benchmark system (`performance/`):
+  - 100-cycle component and live local-fixture benchmark runner;
+  - system metadata (CPU/RAM/monitors/Chrome/Stockfish/lock hash);
+  - summary statistics: min/mean/median/p90/p95/p99/max/stddev;
+  - JSON and CSV evidence output.
+- `chess-ai benchmark`, `chess-ai diagnostics`, `chess-ai logs`.
+- `chess-ai config validate`.
+- `chess-ai database status`, `database verify`, `database backup`.
+- Per-thread MSS reuse and capture-resource close.
+- SQLite connection lifecycle fix (connections now close deterministically).
+- 3-session/100-cycle headless long-run test.
+- Browser reconnect/navigation, observer event flood, engine restart, repeated
+  emergency-stop stress tests.
+- Portable PyInstaller build and per-user PowerShell installer/uninstaller.
+- Build manifest, SHA-256 checksums, release notes, install/user/CLI/troubleshooting
+  documentation.
+- Security review and dependency/license audit.
+- Phase 6 initial audit, test report, final project report.
+
+### Changed
+
+- Version/metadata to 1.0.0 / phase 6.
+- Session event persistence no longer rewrites the full session record for every
+  event; explicit checkpoints remain.
+- Post-move verification polls the board within a bounded timeout instead of
+  declaring a slow local update a failure immediately.
+- Pre-execution board capture retries activation/detection safely.
+- Mouse move verification retries idempotent moves before refusing to click.
+- Window activation sleep only occurs when Chrome was not already foreground.
+- Doctor now includes Windows, perception dependencies, emergency latch, browser
+  and Stockfish checks.
+- `print_json` emits raw UTF-8 JSON (no Rich wrapping/truncation).
+
+### Fixed
+
+- SQLite connections were not explicitly closed on Windows, causing file locks
+  and preventing atomic backup replacement.
+- Release metadata still said 0.4.0/Phase 5.
+- PyInstaller entry point did not call `main()` under `__main__`.
+- Diagnostics/JSON output could be corrupted by Rich console wrapping.
+- Benchmark pre-execution validation now reports exact stale reasons.
+
+### Known limitations
+
+- Unsigned executable.
+- No clean Windows VM or signed installer validation.
+- No 30-minute continuous soak.
+- Template PNG font-redistribution caveat.
+- Dev-only pytest advisory (PYSEC-2026-1845) not upgraded due pytest-asyncio
+  compatibility.
+- Real execution attempts during active human desktop use can be interrupted;
+  they fail safely without duplicate clicks.
+
+## 0.5.0 — Phase 5
+
+Autonomous chess orchestration and game loop.
+
+## 0.4.0 — Phase 4
+
+Perception and guarded Windows mouse execution.
+
+## 0.3.0 — Phase 3
+
+Chess intelligence and Stockfish analysis.
+
+## 0.2.0 — Phase 2
+
+Chrome/CDP browser observer.
+
+## 0.1.0 — Phase 1
+
+Foundation and CLI.

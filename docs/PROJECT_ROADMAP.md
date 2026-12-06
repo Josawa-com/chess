@@ -1,6 +1,6 @@
 # NEXUS CHESS AI — Six-Phase Roadmap
 
-**Current status:** Phases 1-5 complete. Phase 6 has **not** started.
+**Current status:** Phases 1-6 complete. Release status: **RELEASE CANDIDATE 1.0.0**.
 
 Each phase has a hard exit gate. A later phase may not be used to hide a missing
 earlier result. Claims must be backed by source, tests, and recorded command
@@ -135,8 +135,12 @@ Planned work:
 - packaging and installation instructions for Windows 11;
 - release checklist, limitations, and reproducible test evidence.
 
-**Target:** p95 **< 5 seconds** on the documented reference machine and test
-scenario. This target is not a current claim. It must be measured in Phase 6.
+**Measured:** completed-cycle p95 **1.85 s** on the local fixture (84/100 real
+attempts completed under human desktop interference; 10/10 in a controlled
+follow-up). 3-session/100-cycle headless long-run completed. The portable CLI,
+installer script, manifest, and checksums exist. Release remains a candidate
+because code signing, clean-VM validation, a 30-minute soak, and template-font
+licensing are unresolved.
 
 ## Global constraints
 

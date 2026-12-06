@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import ctypes
 import time
 from datetime import UTC, datetime
 from typing import Any
@@ -283,6 +284,8 @@ class GameOrchestrator:
         self._mouse.release_all()
         if self._monitor is not None:
             await self._monitor.stop()
+        with contextlib.suppress(Exception):
+            self._perception.capture.close()
         if self._settings.game.close_engine_on_stop:
             with contextlib.suppress(Exception):
                 await self._analysis.close()
@@ -1037,8 +1040,8 @@ class GameOrchestrator:
         *,
         orientation: Orientation = "white",
     ) -> tuple[Any, Any, Any]:
-        self._activate_browser_window()
-        await asyncio.sleep(0.15)
+        if self._activate_browser_window():
+            await asyncio.sleep(0.15)
         frame, monitor = self._perception.snapshot()
         detection = self._perception.detect(frame, monitor, orientation=orientation)
         self._last_frame = frame
@@ -1060,11 +1063,24 @@ class GameOrchestrator:
         if self._calibration is None:
             raise CalibrationError("no active calibration")
         orientation = self._calibration.orientation if self._calibration else "white"
-        frame, monitor, detection = await self._capture_board(orientation=orientation)
-        viewport = await self._viewport()
-        self._last_frame = frame
-        self._last_detection = detection
-        return self._calibration, monitor, viewport
+        last_error: Exception | None = None
+        for _attempt in range(3):
+            try:
+                frame, monitor, detection = await self._capture_board(
+                    orientation=orientation
+                )
+                viewport = await self._viewport()
+                self._last_frame = frame
+                self._last_detection = detection
+                return self._calibration, monitor, viewport
+            except PositionUnstableError as exc:
+                last_error = exc
+                self._activate_browser_window()
+                await asyncio.sleep(0.2)
+        raise PositionUnstableError(
+            "board could not be detected before execution",
+            details={"error": str(last_error)},
+        )
 
     async def _observe_once(self) -> BoardObservation:
         snapshot = await self._connector.inspect(self._tab_id)
@@ -1193,7 +1209,6 @@ class GameOrchestrator:
         context.last_event = event_type
         context.touch()
         await self._sessions.append_event(context.session_id, event_type, payload)
-        await self._sessions.save(context.record)
 
     async def _position_failure(
         self,
@@ -1291,11 +1306,17 @@ class GameOrchestrator:
         host = (urlparse(self._origin).hostname or "").lower()
         return host in {"127.0.0.1", "localhost", "::1"}
 
-    def _activate_browser_window(self) -> None:
+    def _activate_browser_window(self) -> bool:
         window = self._window_handle()
-        if window is not None:
-            with contextlib.suppress(Exception):
-                activate_window(window)
+        if window is None:
+            return False
+        with contextlib.suppress(Exception):
+            if int(ctypes.windll.user32.GetForegroundWindow() or 0) == window:
+                return False
+        with contextlib.suppress(Exception):
+            activate_window(window)
+            return True
+        return False
 
     def _browser_pid(self) -> int | None:
         state = BrowserRegistry(self._settings.data_dir / "browser-state.json").load()
