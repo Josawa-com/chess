@@ -8,6 +8,7 @@ import json
 import platform
 import sys
 import time
+import webbrowser
 from collections.abc import Coroutine
 from contextlib import suppress
 from dataclasses import asdict
@@ -96,6 +97,7 @@ from chess_ai.perception.screen_capture import ScreenCapture
 from chess_ai.perception.square_detector import SquareDetector
 from chess_ai.safety.emergency_stop import EmergencyStop
 from chess_ai.storage.database import Database, DatabaseStatus
+from chess_ai.trainer.server import TrainerServer
 from chess_ai.version import APP_NAME, PHASE, PROJECT_TAGLINE, __version__
 
 app = typer.Typer(
@@ -2056,6 +2058,60 @@ def benchmark(
     print_report(result.model_copy(update={"output_path": str(saved)}))
     if live and any("BLOCKED/FAILED" in note for note in result.notes):
         raise typer.Exit(code=1)
+
+
+@app.command("trainer")
+def trainer(
+    port: int = typer.Option(8766, "--port", min=1024, max=65535),
+    color: str = typer.Option("white", "--color", help="white or black."),
+    time_s: float = typer.Option(3.0, "--time", min=0.5, max=30.0),
+    open_browser: bool = typer.Option(
+        True,
+        "--open/--no-open",
+        help="Open the training page in the default browser.",
+    ),
+) -> None:
+    """Start the local browser training board against Stockfish SUPER STRONG."""
+
+    normalized = color.strip().lower()
+    if normalized not in {"white", "black"}:
+        output.print_error("TRAINER_ERROR", "--color must be white or black")
+        raise typer.Exit(code=2)
+    settings = _settings()
+    server = TrainerServer(
+        settings,
+        port=port,
+        time_s=time_s,
+        player_color=normalized,
+    )
+    try:
+        server.start()
+    except OSError as exc:
+        output.print_error("TRAINER_ERROR", f"cannot bind trainer server: {exc}")
+        raise typer.Exit(code=2) from None
+    url = server.base_url + "/"
+    engine_ok = bool(server.game.state()["engine_available"])
+    output.console.print(f"[bold]NEXUS trainer:[/bold] {url}")
+    output.console.print(
+        f"Player: {normalized.upper()} at the top; bot: "
+        f"{'BLACK' if normalized == 'white' else 'WHITE'} at the bottom."
+    )
+    if not engine_ok:
+        output.console.print(
+            "[yellow]Stockfish not found; set CHESS_AI_ENGINE__STOCKFISH_PATH "
+            "before starting a bot reply.[/yellow]"
+        )
+    output.console.print("[dim]Press Ctrl+C to stop the local server.[/dim]")
+    if open_browser:
+        with suppress(Exception):
+            webbrowser.open(url)
+    try:
+        server.wait_forever()
+    except KeyboardInterrupt:
+        output.console.print("\n[yellow]Trainer stopped.[/yellow]")
+        raise typer.Exit(code=130) from None
+    finally:
+        server.stop()
 
 
 @app.command("doctor")

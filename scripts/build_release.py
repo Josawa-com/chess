@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "pyinstaller"
 RELEASE_ROOT = ROOT / "release" / "NEXUS-CHESS-AI"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PACKAGE_NAME = f"NEXUS-CHESS-AI-{VERSION}"
 
 
@@ -54,6 +54,8 @@ def build_executable() -> Path:
             str(ROOT),
             "--add-data",
             f"{ROOT / 'src' / 'chess_ai' / 'perception' / 'assets'};chess_ai/perception/assets",
+            "--add-data",
+            f"{ROOT / 'src' / 'chess_ai' / 'trainer' / 'assets'};chess_ai/trainer/assets",
             "--collect-submodules",
             "chess_ai",
             "--collect-submodules",
@@ -92,6 +94,7 @@ def assemble(executable: Path) -> None:
         "docs/PHASE_6_TEST_REPORT.md",
         "docs/FINAL_PROJECT_REPORT.md",
         "docs/RELEASE_CHECKLIST.md",
+        "docs/TRAINER.md",
         "CHANGELOG.md",
     ):
         source = ROOT / document
@@ -167,6 +170,7 @@ analysis, guarded local-fixture execution, and bounded game sessions.
 
 - Portable: `portable/NEXUS-CHESS-AI-{VERSION}.zip`
 - Installer: `installer/install.ps1` (per-user PowerShell installer)
+- Local training board: `chess-ai trainer` (player at top, bot at bottom)
 - No code signing certificate was available. The executable is unsigned.
 - Chrome and Stockfish are external runtime dependencies and are not bundled.
 - Execution is disabled by default and limited to explicitly authorized

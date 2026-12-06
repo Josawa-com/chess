@@ -1,4 +1,4 @@
-# Release Checklist — NEXUS CHESS AI 1.0.0
+# Release Checklist - NEXUS CHESS AI 1.1.0
 
 ## Source/build
 
@@ -9,6 +9,7 @@
 - [x] mypy clean (`src` + `performance`)
 - [x] Unit/integration regression without live desktop: 404 passed, 20 deselected
 - [x] Full pre-interference run: 409 passed
+- [x] Local trainer command/UI and real-Stockfish tests pass
 - [x] Portable PyInstaller build succeeded
 - [x] Release manifest generated
 - [x] SHA-256 checksums generated

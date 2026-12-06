@@ -2,7 +2,8 @@
 
 **Local Chess Intelligence & Browser Observation System** for Windows 11.
 
-NEXUS CHESS AI 1.0.0 is the Phase 6 optimization, hardening, and Windows release.
+NEXUS CHESS AI 1.1.0 is the Phase 6 hardening release plus a local browser
+training board (`chess-ai trainer`).
 It composes the Phase 1-5 stack into a bounded autonomous game session:
 event-driven observation, stable-position confirmation, reconciliation, persistent
 Stockfish selection, legal validation, guarded `SendInput`, post-move verification,
@@ -11,7 +12,7 @@ Execution remains limited to explicitly authorized loopback fixtures/sandboxes;
 remote targets are observe-only. It does not play autonomously on competitive
 human matches.
 
-> **Current status: Phase 6 complete - 1.0.0 RELEASE CANDIDATE.**
+> **Current status: Phase 6 complete - 1.1.0 RELEASE CANDIDATE.**
 > The portable Windows CLI and per-user installer script work. The executable is
 > unsigned; a clean Windows VM and 30-minute soak were not available. See
 > [`docs/PHASE_6_TEST_REPORT.md`](docs/PHASE_6_TEST_REPORT.md) and
@@ -156,6 +157,18 @@ uv run chess-ai session emergency-stop
 uv run chess-ai session report
 ```
 
+### Local training board (1.1.0)
+
+```powershell
+chess-ai trainer
+chess-ai trainer --color black --time 3
+```
+
+Opens a local browser board where **you are always at the top and the bot is at
+the bottom**. The bot is local Stockfish 19 at maximum strength. This is a local
+practice board; it never connects to chess.com or another competitive site.
+See [docs/TRAINER.md](docs/TRAINER.md).
+
 ### Release quick path (1.0.0)
 
 ```powershell
@@ -224,6 +237,7 @@ and an enabled execution configuration may deliver input. The CLI has no
 | `chess-ai session status/position/history/logs/report` | Persisted session state, FEN, moves, events, and report. |
 | `chess-ai session observe/analyze` | Observe the current board or analyze the latest persisted FEN. |
 | `chess-ai session pause/resume/stop/emergency-stop` | Cross-process session control and safe emergency stop. |
+| `chess-ai trainer` | Local browser practice board vs maximum-strength Stockfish. |
 | `chess-ai stop` | Persisted emergency-stop latch. |
 
 Analysis output includes engine identity, FEN, side to move, check state, legal
@@ -328,6 +342,7 @@ See [Phase 6 test report](docs/PHASE_6_TEST_REPORT.md) and
 - [Performance report](docs/PERFORMANCE_REPORT.md)
 - [Security review](docs/SECURITY_REVIEW.md)
 - [Dependency/license audit](docs/DEPENDENCY_LICENSE_AUDIT.md)
+- [Training board](docs/TRAINER.md)
 - [Release checklist](docs/RELEASE_CHECKLIST.md)
 - [Changelog](CHANGELOG.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.0 ? 2026-12-07
+
+Local browser training board.
+
+### Added
+
+- `chess-ai trainer` command: loopback-only HTTP server serving a browser chess
+  board against maximum-strength local Stockfish 19.
+- Player always rendered at the top; bot always at the bottom (inverted from the
+  usual digital board).
+- White/black selection, click-to-move, promotion dropdown, undo, resign,
+  new game, engine retry, move history, and engine evaluation/depth display.
+- Strict CSP/security headers; no remote chess-site access or mouse automation.
+- Unit tests with a fake bot plus real-Stockfish integration tests.
+
+### Changed
+
+- Version to 1.1.0; trainer assets added to the PyInstaller build.
+
+
 ## 1.0.0 — 2026-12-06 (Phase 6)
 
 Reliability, performance, security, packaging, and release hardening.

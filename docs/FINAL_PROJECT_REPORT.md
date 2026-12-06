@@ -1,4 +1,9 @@
-# Final Project Report — NEXUS CHESS AI 1.0.0
+# Final Project Report - NEXUS CHESS AI 1.1.0
+
+> **1.1.0 addendum:** adds the local browser training board (`chess-ai trainer`),
+> player at top/bot at bottom, maximum-strength Stockfish. The 1.0.0 release-candidate
+> findings below remain applicable; trainer details are in `docs/TRAINER.md`.
+
 
 Date: 2026-12-06  
 Final release status: **RELEASE CANDIDATE**  

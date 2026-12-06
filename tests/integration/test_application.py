@@ -20,8 +20,23 @@ from chess_ai.storage.database import Database
 from tests.fakes import FakeBrowserConnector, FakeChessEngine
 
 
-def _settings(tmp_path: Path) -> Settings:
-    return Settings(data_dir=tmp_path / "data")
+def _settings(tmp_path: Path, *, port: int | None = None) -> Settings:
+    payload: dict[str, object] = {"data_dir": tmp_path / "data"}
+    if port is not None:
+        payload["browser"] = {
+            "debug_port": port,
+            "connection_timeout_seconds": 0.2,
+            "request_timeout_seconds": 0.2,
+        }
+    return Settings.model_validate(payload)
+
+
+def _unused_port() -> int:
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
 
 
 def _fake_components(settings: Settings) -> PlatformComponents:
@@ -95,7 +110,7 @@ async def test_health_does_not_start_browser_or_engine(tmp_path: Path) -> None:
 
 
 async def test_snapshot_reports_honest_component_states(tmp_path: Path) -> None:
-    settings = _settings(tmp_path)
+    settings = _settings(tmp_path, port=_unused_port())
     application = create_application(settings)
     snapshot = await application.snapshot()
     assert snapshot.phase == 6

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXUS CHESS AI — Latihan vs Bot</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand">NEXUS CHESS AI</div>
+      <h1>Latihan Catur vs Bot SUPER STRONG</h1>
+    </div>
+    <div class="strength-badge">STOCKFISH 19 - MAX STRENGTH</div>
+  </header>
+
+  <main class="layout">
+    <section class="board-panel">
+      <div class="side-label" id="top-label">ANDA — PUTIH</div>
+      <div class="board-shell">
+        <div id="board" class="board" role="grid" aria-label="Papan latihan"></div>
+      </div>
+      <div class="side-label" id="bottom-label">BOT — HITAM</div>
+      <div class="board-meta">
+        <span id="turn-label">Pilih warna untuk mulai</span>
+        <span id="status-label"></span>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2>Kontrol</h2>
+      <div class="color-actions">
+        <button type="button" id="play-white" class="primary">Saya Putih (atas)</button>
+        <button type="button" id="play-black" class="primary">Saya Hitam (atas)</button>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="new-game">Game Baru</button>
+        <button type="button" id="undo">Undo</button>
+        <button type="button" id="resign" class="danger">Menyerah</button>
+      </div>
+
+      <label class="promotion-label" for="promotion">Promosi pion</label>
+      <select id="promotion">
+        <option value="q">Ratu</option>
+        <option value="r">Benteng</option>
+        <option value="b">Uskup</option>
+        <option value="n">Kuda</option>
+      </select>
+
+      <div id="message" class="message">Pilih warna. Anda selalu di atas, bot di bawah.</div>
+      <div id="error" class="error" hidden></div>
+      <button type="button" id="retry" class="primary" hidden>Coba Bot Lagi</button>
+
+      <h3>Engine</h3>
+      <div id="engine" class="engine-info">Menunggu langkah pertama...</div>
+
+      <h3>Riwayat</h3>
+      <div id="history" class="history">Belum ada langkah.</div>
+
+      <div class="notes">
+        <p>Anda di atas, bot di bawah. Papan dibalik dari tampilan digital biasa.</p>
+        <p>Klik bidak Anda, lalu klik kotak tujuan. Promosi memakai pilihan di atas.</p>
+        <p>Bot berjalan lokal memakai Stockfish. Tidak ada koneksi ke chess.com atau situs kompetitif.</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    NEXUS CHESS AI 1.1.0 • Local training only • No remote chess-site automation
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

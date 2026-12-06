@@ -16,7 +16,10 @@ from chess_ai.core.config import (
 )
 
 
-def test_safe_defaults(tmp_path: Path) -> None:
+def test_safe_defaults(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in list(__import__("os").environ):
+        if key.startswith("CHESS_AI_"):
+            monkeypatch.delenv(key, raising=False)
     settings = Settings(data_dir=tmp_path / "data")
     assert settings.execution.mouse_execution_mode == "disabled"
     assert settings.browser.debug_host == "127.0.0.1"
