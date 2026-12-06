@@ -79,7 +79,22 @@ def test_browser_does_not_implement_chess_rules() -> None:
 
 
 def test_execution_does_not_choose_chess_strategy() -> None:
-    assert _violations("execution", ("chess_ai.engine", "chess_ai.chess")) == []
+    """Execution consumes validated positions; it must not analyze or choose moves."""
+
+    allowed_chess_modules = {
+        "chess_ai.chess.board_observation",
+        "chess_ai.chess.fen_manager",
+        "chess_ai.chess.observation_reconciler",
+    }
+    found: list[str] = []
+    for path in (SRC / "execution").rglob("*.py"):
+        for imported in _local_imports(path):
+            if imported.startswith("chess_ai.engine") or (
+                imported.startswith("chess_ai.chess")
+                and imported not in allowed_chess_modules
+            ):
+                found.append(f"{path.relative_to(SRC)} imports {imported}")
+    assert found == []
 
 
 def test_chess_domain_does_not_import_engines_browser_or_execution() -> None:

@@ -175,3 +175,27 @@ class ObservationIncompleteError(ChessAIError):
     """A position is not complete enough for safe analysis."""
 
     code = "observation_incomplete"
+
+
+class PerceptionError(ChessAIError):
+    """Screenshot, detection, recognition, or calibration failed."""
+
+    code = "perception_error"
+
+
+class CalibrationError(ChessAIError):
+    """Board calibration is missing, stale, or invalid."""
+
+    code = "calibration_error"
+
+
+class ExecutionDeniedError(ChessAIError):
+    """A sandbox, origin, calibration, or authorization check denied execution."""
+
+    code = "execution_denied"
+
+
+class ExecutionVerificationError(ChessAIError):
+    """The observed post-move position did not match the expected position."""
+
+    code = "execution_verification_error"

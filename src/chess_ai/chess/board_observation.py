@@ -39,6 +39,12 @@ class BoardObservation(BaseModel):
     observation_completeness: ObservationCompleteness = ObservationCompleteness.INCOMPLETE
     warnings: list[str] = Field(default_factory=list)
     metadata: dict[str, object] = Field(default_factory=dict)
+    source_type: Literal["DOM", "VISION", "HYBRID"] = "DOM"
+    perception_status: str = "VALID"
+    calibration_id: str | None = None
+    screenshot_reference: str | None = None
+    board_bbox: tuple[int, int, int, int] | None = None
+    uncertainty_details: dict[str, object] = Field(default_factory=dict)
 
     @property
     def analysis_ready(self) -> bool:

@@ -5,15 +5,22 @@
 NEXUS CHESS AI is a local-only terminal application. It observes a chessboard in
 an authorized browser, validates the position with `python-chess`, analyzes it
 with a persistent local Stockfish UCI process, and reports actual engine output.
-It does **not** execute mouse actions or play autonomously.
+Phase 4 adds local screenshot perception (MSS/OpenCV) and guarded Windows
+`SendInput` execution on an explicitly authorized **loopback fixture only**. It
+does **not** play autonomously, choose moves in the execution layer, or execute
+on remote sites.
 
-> **Current status: Phase 3 — Chess Intelligence & Stockfish Engine.**
-> Phase 1 and Phase 2 remain green. Phase 4 has not started.
+> **Current status: Phase 4 — Perception & Guarded Mouse Execution.**
+> Phases 1–3 remain green. Phase 5 (autonomous loop) has not started.
 
 ## Safety and intended use
 
 - Browser observation is read-only.
-- Mouse/keyboard automation and move execution remain disabled.
+- Mouse execution is **disabled by default** and requires explicit configuration,
+  loopback-only target authorization, fresh calibration, a complete verified
+  position, and a legal move.
+- Execution is limited to local fixtures. Remote origins remain observe-only.
+- Emergency stop releases tracked mouse buttons and latches until reset.
 - Engine assistance must only be used on local boards, test environments, or
   platforms/modes that explicitly allow it. Never use it to gain an unfair
   advantage against a human in a competitive game.
@@ -31,11 +38,12 @@ It does **not** execute mouse actions or play autonomously.
 - Google Chrome 136+ for browser integration (tested with 157.0.8103.81)
 - Playwright via the `browser` group for Chrome/CDP work
 - Local Stockfish binary (tested with official Stockfish 19)
+- MSS + OpenCV + NumPy + Pillow via the `perception` group for Phase 4
 
 ## Install
 
 ```powershell
-uv sync --python 3.12 --group browser
+uv sync --python 3.12 --group browser --group perception
 ```
 
 `python-chess` is installed by the default sync. Playwright itself is enough;
@@ -84,6 +92,28 @@ uv run chess-ai browser stop
 `LocalFixtureChessAdapter`. A generic selector is deliberately not assumed to
 work on every chess website.
 
+Phase 4 local vision/execution flow:
+
+```powershell
+# Terminal 1: local execution fixture (never a public chess site).
+uv run python tests/fixtures/chess_execution/server.py --port 8765
+
+# Terminal 2: dedicated headful Chrome is required for real screenshots.
+uv run chess-ai perception snapshot
+uv run chess-ai perception detect --overlay snapshots\grid.png
+uv run chess-ai perception board
+uv run chess-ai perception calibrate --orientation white
+uv run chess-ai perception validate
+
+# Execution stays disabled unless explicitly enabled for a local fixture.
+$env:CHESS_AI_EXECUTION__MOUSE_EXECUTION_MODE = "enabled"
+uv run chess-ai execution status
+uv run chess-ai execution test --target local-fixture --uci e2e4
+uv run chess-ai execution verify
+uv run chess-ai execution stop
+uv run chess-ai execution reset
+```
+
 ## CLI
 
 | Command | Real behaviour |
@@ -105,6 +135,13 @@ work on every chess website.
 | `chess-ai analyze --pgn <file>` | Parses/analyzes a PGN file. |
 | `chess-ai analyze --file <file>` | Auto-detects FEN or PGN. |
 | `chess-ai analyze ... --time/--depth/--nodes/--multipv` | Search limits and 1–3 PV lines. |
+| `chess-ai perception status/snapshot/detect/board` | Real MSS capture, OpenCV board detection, piece recognition. |
+| `chess-ai perception calibrate/validate` | Persist/verify board calibration with an 8x8 overlay. |
+| `chess-ai mouse status/diagnostics` | Mode, guard, cursor, DPI, monitors, managed Chrome window. |
+| `chess-ai execution status` | Mode, origin allowlist, calibration, rate limit. |
+| `chess-ai execution test --target local-fixture --uci e2e4` | One authorized real `SendInput` move, then verify. |
+| `chess-ai execution verify` | Re-observe and compare with the last expected FEN. |
+| `chess-ai execution stop/reset` | Emergency latch + guaranteed button release / safe reset. |
 | `chess-ai stop` | Persisted emergency-stop latch. |
 
 Analysis output includes engine identity, FEN, side to move, check state, legal
@@ -144,6 +181,8 @@ src/chess_ai/
     variation_analyzer.py, threat_analyzer.py, evaluation.py
     analysis_formatter.py
   browser/   Phase 2 CDP, tabs, DOM inspection, MutationObserver
+  perception/ Phase 4 MSS capture, OpenCV detection, calibration, recognition
+  execution/ Phase 4 guarded SendInput, coordinate mapping, executor/verifier
   core/      config, lifecycle, events, logging
   safety/    emergency stop, execution guard
   storage/   SQLite
@@ -151,6 +190,7 @@ src/chess_ai/
 tests/
   unit/ integration/ performance/
   fixtures/browser_observer/ fixtures/chess_intelligence/
+  fixtures/chess_execution/
 docs/
 ```
 
@@ -164,10 +204,13 @@ uv run pytest tests/performance -q -s
 ```
 
 Real browser tests use a local HTTP fixture and headless managed Chrome. Real
-engine tests use a verified local Stockfish binary and are skipped with a reason
-when unavailable.
+Phase 4 execution uses a headful managed Chrome window, real MSS capture, and
+real Windows `SendInput`, with cursor restoration and guaranteed button release.
+When no interactive desktop is available it is reported as BLOCKED (skip), not
+substituted with a mock pass. Real engine tests use a verified local Stockfish
+binary and are skipped with a reason when unavailable.
 
-See [Phase 3 test report](docs/PHASE_3_TEST_REPORT.md).
+See [Phase 4 test report](docs/PHASE_4_TEST_REPORT.md).
 
 ## Documentation
 
@@ -179,8 +222,14 @@ See [Phase 3 test report](docs/PHASE_3_TEST_REPORT.md).
 - [Chrome integration](docs/CHROME_INTEGRATION.md)
 - [Browser observer](docs/BROWSER_OBSERVER.md)
 - [Browser security](docs/BROWSER_SECURITY.md)
+- [Computer vision](docs/COMPUTER_VISION.md)
+- [Board calibration](docs/BOARD_CALIBRATION.md)
+- [Piece recognition](docs/PIECE_RECOGNITION.md)
+- [Coordinate mapping](docs/COORDINATE_MAPPING.md)
+- [Windows mouse automation](docs/WINDOWS_MOUSE_AUTOMATION.md)
+- [Execution safety](docs/EXECUTION_SAFETY.md)
 - [Six-phase roadmap](docs/PROJECT_ROADMAP.md)
-- [Phase 3 test report](docs/PHASE_3_TEST_REPORT.md)
+- [Phase 4 test report](docs/PHASE_4_TEST_REPORT.md)
 
 ## Roadmap
 
@@ -188,11 +237,12 @@ See [Phase 3 test report](docs/PHASE_3_TEST_REPORT.md).
 | --- | --- | --- |
 | 1 | Foundation & CLI | Complete |
 | 2 | Chrome Integration & Browser Observer | Complete |
-| 3 | Chess Intelligence & Stockfish | **Complete** |
-| 4 | Perception & Mouse Execution | Not started |
+| 3 | Chess Intelligence & Stockfish | Complete |
+| 4 | Perception & Guarded Mouse Execution | **Complete** |
 | 5 | Autonomous Chess Loop | Not started |
 | 6 | Optimization & Release | Not started |
 
 The long-term performance target remains **p95 under 5 seconds** from
-opponent-move detection to verified move in Phase 6. Phase 3 only measures local
-chess/engine analysis.
+opponent-move detection to verified move in Phase 6. Phase 4 measures local
+capture/detection/recognition and one real authorized move end to end; it does
+not implement an autonomous loop.

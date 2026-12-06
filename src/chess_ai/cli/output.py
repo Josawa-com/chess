@@ -27,6 +27,14 @@ from chess_ai.engine.analysis_formatter import (
 )
 from chess_ai.engine.analysis_models import AnalysisBundle
 from chess_ai.engine.engine_models import EngineHealth, EngineInfo, EngineOptionSpec
+from chess_ai.execution.execution_models import ExecutionResult
+from chess_ai.execution.mouse_models import MouseDiagnostics, WindowMetrics
+from chess_ai.perception.calibration_models import Calibration, CalibrationValidation
+from chess_ai.perception.perception_models import (
+    BoardDetection,
+    MonitorInfo,
+    VisualBoard,
+)
 from chess_ai.safety.emergency_stop import EmergencyStopStatus
 
 console = Console()
@@ -419,6 +427,181 @@ def print_fen_validation(validation: FenValidation) -> None:
     if validation.warnings:
         table.add_row("Warnings", ", ".join(validation.warnings))
     console.print(table)
+
+
+def print_monitors(monitors: list[MonitorInfo]) -> None:
+    table = Table(title="Monitors")
+    table.add_column("ID", style="bold")
+    table.add_column("Bounds")
+    table.add_column("DPI")
+    table.add_column("Scale", justify="right")
+    table.add_column("Primary")
+    for monitor in monitors:
+        table.add_row(
+            monitor.monitor_id,
+            f"{monitor.left},{monitor.top} {monitor.width}x{monitor.height}",
+            f"{monitor.dpi_x}x{monitor.dpi_y}",
+            f"{monitor.scale:.3f}",
+            "yes" if monitor.is_primary else "",
+        )
+    console.print(table)
+
+
+def print_board_detection(detection: BoardDetection) -> None:
+    table = Table(title="Board detection")
+    table.add_column("Field", style="bold cyan", no_wrap=True)
+    table.add_column("Value", overflow="fold")
+    table.add_row("Status", detection.status.value)
+    table.add_row("Detected", "yes" if detection.detected else "no")
+    table.add_row("BBox", str(detection.bbox) if detection.bbox else "-")
+    table.add_row("Confidence", f"{detection.confidence:.3f}")
+    table.add_row(
+        "Square",
+        f"{detection.square_width:.2f} x {detection.square_height:.2f}",
+    )
+    table.add_row("Monitor", detection.monitor_id or "-")
+    if detection.grid:
+        table.add_row(
+            "Grid",
+            f"h={detection.grid.horizontal_contrast_ratio:.2f} "
+            f"v={detection.grid.vertical_contrast_ratio:.2f} "
+            f"color={detection.grid.color_match_ratio:.2f}",
+        )
+    if detection.warnings:
+        table.add_row("Warnings", "; ".join(detection.warnings))
+    console.print(table)
+
+
+def print_visual_board(visual: VisualBoard) -> None:
+    table = Table(title="Visual piece map")
+    table.add_column("Square", style="bold")
+    table.add_column("Piece")
+    table.add_column("Confidence")
+    for square in sorted(visual.piece_map):
+        table.add_row(
+            square,
+            visual.piece_map[square],
+            f"{visual.square_confidences.get(square, 0.0):.3f}",
+        )
+    console.print(table)
+    console.print(
+        f"Status={visual.status.value} confidence={visual.confidence:.3f} "
+        f"unknown={len(visual.unknown_squares)} low={len(visual.low_confidence_squares)}"
+    )
+
+
+def print_calibration(calibration: Calibration) -> None:
+    table = Table(title="Board calibration")
+    table.add_column("Field", style="bold cyan", no_wrap=True)
+    table.add_column("Value", overflow="fold")
+    table.add_row("Calibration ID", calibration.calibration_id)
+    table.add_row("State", calibration.state.value)
+    table.add_row("BBox", str(calibration.bbox))
+    table.add_row("Orientation", calibration.orientation)
+    table.add_row("Monitor", calibration.monitor_id or "-")
+    table.add_row("DPI scale", str(calibration.dpi_scale))
+    table.add_row("Screenshot", f"{calibration.screenshot_width}x{calibration.screenshot_height}")
+    table.add_row(
+        "Viewport",
+        f"{calibration.viewport.width}x{calibration.viewport.height} "
+        f"@ {calibration.viewport.device_scale_factor}",
+    )
+    table.add_row("Squares", f"{calibration.square_width:.2f} x {calibration.square_height:.2f}")
+    table.add_row("Created", calibration.created_at.isoformat())
+    console.print(table)
+
+
+def print_calibration_validation(validation: CalibrationValidation) -> None:
+    table = Table(title="Calibration validation")
+    table.add_column("Field", style="bold cyan", no_wrap=True)
+    table.add_column("Value", overflow="fold")
+    table.add_row("Valid", "yes" if validation.valid else "no")
+    table.add_row("State", validation.state.value)
+    table.add_row("Expected bbox", str(validation.expected_bbox))
+    table.add_row("Actual bbox", str(validation.actual_bbox))
+    table.add_row(
+        "BBox distance",
+        str(validation.bbox_distance) if validation.bbox_distance is not None else "-",
+    )
+    table.add_row("Reasons", ", ".join(validation.reasons) if validation.reasons else "none")
+    console.print(table)
+
+
+def print_mouse_diagnostics(
+    diagnostics: MouseDiagnostics,
+    windows: list[WindowMetrics] | None = None,
+) -> None:
+    table = Table(title="Mouse diagnostics")
+    table.add_column("Field", style="bold cyan", no_wrap=True)
+    table.add_column("Value", overflow="fold")
+    table.add_row("Status", diagnostics.status.value)
+    table.add_row("Windows", "yes" if diagnostics.windows else "no")
+    table.add_row(
+        "Cursor",
+        f"{diagnostics.cursor.x},{diagnostics.cursor.y}" if diagnostics.cursor else "-",
+    )
+    table.add_row(
+        "Virtual desktop",
+        f"{diagnostics.virtual_left},{diagnostics.virtual_top} "
+        f"{diagnostics.virtual_width}x{diagnostics.virtual_height}",
+    )
+    table.add_row("Monitors", str(diagnostics.monitors))
+    table.add_row("DPI scale", f"{diagnostics.dpi_scale:.3f}")
+    table.add_row("Foreground HWND", str(diagnostics.foreground_window or "-"))
+    for note in diagnostics.notes:
+        table.add_row("Note", note)
+    console.print(table)
+    if windows:
+        windows_table = Table(title="Chrome windows")
+        windows_table.add_column("HWND", style="bold")
+        windows_table.add_column("PID")
+        windows_table.add_column("Title", overflow="fold")
+        windows_table.add_column("Client", justify="right")
+        windows_table.add_column("Client screen")
+        windows_table.add_column("DPI")
+        for window in windows:
+            windows_table.add_row(
+                str(window.hwnd),
+                str(window.pid),
+                window.title,
+                f"{window.client_width}x{window.client_height}",
+                f"{window.client_origin_screen}",
+                str(window.dpi),
+            )
+        console.print(windows_table)
+
+
+def print_execution_result(result: ExecutionResult) -> None:
+    table = Table(title="Execution result")
+    table.add_column("Field", style="bold cyan", no_wrap=True)
+    table.add_column("Value", overflow="fold")
+    table.add_row("Status", result.status.value)
+    table.add_row("Delivered", "yes" if result.delivered else "no")
+    table.add_row("Verified", "yes" if result.verified else "no")
+    table.add_row("Move", f"{result.move_san or '-'} ({result.move_uci})")
+    table.add_row("Before FEN", result.before_fen)
+    table.add_row("Expected FEN", result.expected_fen_after or "-")
+    table.add_row("Observed FEN", result.observed_fen or "-")
+    table.add_row("Detail", result.detail)
+    if result.warnings:
+        table.add_row("Warnings", ", ".join(result.warnings))
+    console.print(table)
+    if result.mouse_operations:
+        operations = Table(title="Mouse operations")
+        operations.add_column("Operation", style="bold")
+        operations.add_column("Point")
+        operations.add_column("Delivered")
+        operations.add_column("Verified")
+        operations.add_column("Detail", overflow="fold")
+        for item in result.mouse_operations:
+            operations.add_row(
+                item.operation,
+                f"{item.point.x},{item.point.y}" if item.point else "-",
+                "yes" if item.delivered else "no",
+                "yes" if item.verified else "no",
+                item.detail,
+            )
+        console.print(operations)
 
 
 def print_observer_stats(stats: dict[str, Any], *, title: str = "Observer statistics") -> None:

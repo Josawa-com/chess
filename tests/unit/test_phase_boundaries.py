@@ -9,12 +9,17 @@ from pydantic import ValidationError
 
 from chess_ai.browser.chrome_connector import ChromeConnector
 from chess_ai.contracts import ComponentState
-from chess_ai.core.config import BrowserSettings, EngineSettings, Settings
+from chess_ai.core.config import (
+    BrowserSettings,
+    EngineSettings,
+    ExecutionSettings,
+    Settings,
+)
 from chess_ai.engine.stockfish_engine import StockfishEngine
 from chess_ai.errors import (
     BrowserNotRunningError,
     ChessAIError,
-    FeatureNotAvailableError,
+    ExecutionDeniedError,
 )
 from chess_ai.execution.mouse_controller import WindowsMouseController
 
@@ -60,13 +65,13 @@ async def test_engine_analyze_fails_without_verified_binary(tmp_path: Path) -> N
     await engine.close()
 
 
-async def test_placeholder_mouse_cannot_move_the_cursor() -> None:
-    mouse = WindowsMouseController()
-    with pytest.raises(FeatureNotAvailableError):
+async def test_disabled_mouse_cannot_move_the_cursor() -> None:
+    mouse = WindowsMouseController(ExecutionSettings())
+    with pytest.raises(ExecutionDeniedError):
         await mouse.move(10, 10)
-    with pytest.raises(FeatureNotAvailableError):
+    with pytest.raises(ExecutionDeniedError):
         await mouse.click(10, 10)
-    with pytest.raises(FeatureNotAvailableError):
+    with pytest.raises(ExecutionDeniedError):
         await mouse.drag(0, 0, 10, 10)
 
 

@@ -1,6 +1,6 @@
 [project]
 name = "nexus-chess-ai"
-version = "0.3.0"
+version = "0.4.0"
 description = "NEXUS CHESS AI - local chess intelligence and browser observation system"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -26,7 +26,12 @@ dev = [
 ]
 # Staged, opt-in groups. None of these are installed by a plain `uv sync`.
 browser = ["playwright>=1.49,<2"]
-perception = ["mss>=10.0,<11", "opencv-python>=4.10,<5", "numpy>=2.0,<3"]
+perception = [
+    "mss>=10.0,<11",
+    "opencv-python>=4.10,<5",
+    "numpy>=2.0,<3",
+    "pillow>=11.0,<13",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -48,6 +53,8 @@ markers = [
     "live_chrome: launches a dedicated real Chrome process",
     "engine: needs a verified Stockfish binary; skipped when unavailable",
     "live_engine: starts a real Stockfish UCI process",
+    "live_mouse: sends real Windows SendInput to the local fixture",
+    "real_desktop: requires an interactive Windows desktop session",
     "performance: measures browser or engine latency and throughput",
 ]
 

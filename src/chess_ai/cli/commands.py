@@ -10,14 +10,17 @@ import time
 from collections.abc import Coroutine
 from contextlib import suppress
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Annotated, Any, NoReturn
 
+import chess
 import typer
 from rich.live import Live
 from rich.table import Table
 
 from chess_ai.bootstrap import create_application, create_browser_connector
+from chess_ai.browser.browser_registry import BrowserRegistry
 from chess_ai.browser.observer_output import ObserverRenderer, stats_payload
 from chess_ai.chess.board_observation import BoardObservation, ObservationCompleteness
 from chess_ai.chess.board_store import BoardStateStore
@@ -33,7 +36,45 @@ from chess_ai.core.orchestrator import HealthCheck, HealthReport, HealthStatus
 from chess_ai.engine.analysis_models import AnalysisBundle
 from chess_ai.engine.engine_models import EngineHealth, EngineInfo, SearchLimit
 from chess_ai.engine.stockfish_engine import StockfishEngine
-from chess_ai.errors import ChessAIError, ObservationIncompleteError
+from chess_ai.errors import (
+    CalibrationError,
+    ChessAIError,
+    ExecutionDeniedError,
+    ObservationIncompleteError,
+)
+from chess_ai.execution.authorization import (
+    ExecutionAuditor,
+    ExecutionAuthorizer,
+    issue_local_authorization,
+)
+from chess_ai.execution.execution_models import (
+    ExecutionRequest,
+    ExecutionResult,
+    ExecutionStatus,
+)
+from chess_ai.execution.execution_store import ExecutionStore
+from chess_ai.execution.execution_verifier import ExecutionVerifier
+from chess_ai.execution.mouse_controller import WindowsMouseController
+from chess_ai.execution.mouse_diagnostics import (
+    WindowsWindowInspector,
+    activate_window,
+)
+from chess_ai.execution.mouse_models import (
+    ExecutionTarget,
+    MousePoint,
+    WindowMetrics,
+)
+from chess_ai.execution.move_executor import MoveExecutor
+from chess_ai.perception.board_geometry import BoardGeometry
+from chess_ai.perception.browser_viewport import read_viewport_metrics, viewport_snapshot
+from chess_ai.perception.calibration_models import ViewportSnapshot
+from chess_ai.perception.perception_manager import PerceptionManager
+from chess_ai.perception.perception_models import (
+    BoardDetection,
+    Orientation,
+    PerceptionStatus,
+)
+from chess_ai.perception.square_detector import SquareDetector
 from chess_ai.safety.emergency_stop import EmergencyStop
 from chess_ai.version import APP_NAME, PHASE, PROJECT_TAGLINE, __version__
 
@@ -41,8 +82,8 @@ app = typer.Typer(
     name="chess-ai",
     help=(
         f"{APP_NAME}: {PROJECT_TAGLINE}. "
-        "Phase 3 adds local python-chess validation, PGN/FEN, and Stockfish analysis; "
-        "mouse input remains out of scope."
+        "Phase 4 adds local OpenCV/MSS board perception and guarded SendInput "
+        "execution on authorized local fixtures only."
     ),
     no_args_is_help=True,
     add_completion=False,
@@ -51,10 +92,16 @@ config_app = typer.Typer(help="Inspect validated configuration.", no_args_is_hel
 browser_app = typer.Typer(help="Manage Chrome/CDP and observe DOM changes.", no_args_is_help=True)
 engine_app = typer.Typer(help="Manage the local Stockfish UCI process.", no_args_is_help=True)
 board_app = typer.Typer(help="Inspect and reconcile browser chess positions.", no_args_is_help=True)
+perception_app = typer.Typer(help="Capture and recognize the board locally.", no_args_is_help=True)
+mouse_app = typer.Typer(help="Inspect Windows mouse/DPI mapping.", no_args_is_help=True)
+execution_app = typer.Typer(help="Guarded local fixture move execution.", no_args_is_help=True)
 app.add_typer(config_app, name="config")
 app.add_typer(browser_app, name="browser")
 app.add_typer(engine_app, name="engine")
 app.add_typer(board_app, name="board")
+app.add_typer(perception_app, name="perception")
+app.add_typer(mouse_app, name="mouse")
+app.add_typer(execution_app, name="execution")
 
 
 def _version_callback(value: bool) -> None:
@@ -86,6 +133,13 @@ def _settings() -> Settings:
 
 def _fail(exc: ChessAIError, *, code: int = 1) -> NoReturn:
     output.print_error(exc.code.upper(), exc.message)
+    raise typer.Exit(code=code)
+
+
+def _handle_exception(exc: Exception, *, code: int, label: str) -> NoReturn:
+    if isinstance(exc, ChessAIError):
+        _fail(exc, code=code)
+    output.print_error(label, str(exc))
     raise typer.Exit(code=code)
 
 
@@ -129,8 +183,8 @@ def info() -> None:
     )
     output.console.print(table)
     output.console.print(
-        "\n[dim]Phase 3 adds local chess validation, PGN/FEN support, and Stockfish "
-        "analysis. Mouse execution is not implemented.[/dim]"
+        "\n[dim]Phase 4 adds local OpenCV/MSS board perception and guarded SendInput "
+        "execution on authorized local fixtures only.[/dim]"
     )
 
 
@@ -748,6 +802,588 @@ def _read_text_file(path: Path, max_chars: int) -> str:
         output.print_error("FILE_TOO_LARGE", f"{path} exceeds the configured input limit")
         raise typer.Exit(code=2)
     return path.read_text(encoding="utf-8", errors="strict")[:max_chars]
+
+
+@perception_app.command("status")
+def perception_status(
+    as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
+) -> None:
+    """Show capture, monitor, calibration, and vision thresholds."""
+    settings = _settings()
+    manager = _perception_manager(settings)
+    payload = manager.status()
+    if as_json:
+        output.print_json(payload)
+        return
+    output.print_monitors(manager.capture.list_monitors())
+    calibration = manager.calibration.load()
+    output.console.print(
+        f"Theme: [bold]{manager.theme.name}[/bold] | "
+        f"board threshold: {settings.perception.board_confidence_threshold:.2f} | "
+        f"piece threshold: {settings.perception.piece_confidence_threshold:.2f}"
+    )
+    if calibration:
+        output.print_calibration(calibration)
+    else:
+        output.console.print(
+            "[yellow]No calibration stored.[/yellow] Run "
+            "'chess-ai perception calibrate'."
+        )
+
+
+@perception_app.command("snapshot")
+def perception_snapshot(
+    monitor: str | None = typer.Option(None, "--monitor", help="Monitor id."),
+    output_path: Annotated[
+        Path | None,
+        typer.Option("--output", help="PNG output path."),
+    ] = None,
+) -> None:
+    """Capture the screen or one monitor to a documented test/data path."""
+    settings = _settings()
+    manager = _perception_manager(settings)
+    try:
+        frame, monitor_info = manager.snapshot(monitor)
+    except (ChessAIError, ValueError) as exc:
+        _handle_exception(exc, code=1, label="PERCEPTION_ERROR")
+        raise typer.Exit(code=1) from None
+    path = output_path or (
+        settings.data_dir
+        / "perception"
+        / "snapshots"
+        / f"snapshot-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}.png"
+    )
+    try:
+        manager.capture.save_png(frame, path)
+    except ChessAIError as exc:
+        _fail(exc)
+    output.console.print(f"[green]Screenshot:[/green] {path}")
+    output.console.print(
+        f"Monitor={monitor_info.monitor_id} size={frame.width}x{frame.height} "
+        f"origin={frame.left},{frame.top} dpi_scale={frame.dpi_scale}"
+    )
+
+
+@perception_app.command("detect")
+def perception_detect(
+    monitor: str | None = typer.Option(None, "--monitor", help="Monitor id."),
+    orientation: str = typer.Option("white", "--orientation", help="white or black."),
+    overlay: Annotated[
+        Path | None,
+        typer.Option("--overlay", help="Write 8x8 overlay PNG."),
+    ] = None,
+) -> None:
+    """Capture and detect an 8x8 board with OpenCV."""
+    settings = _settings()
+    manager = _perception_manager(settings)
+    try:
+        frame, monitor_info = manager.snapshot(monitor)
+        detection = manager.detect(frame, monitor_info, orientation=_orientation(orientation))
+    except (ChessAIError, ValueError) as exc:
+        _handle_exception(exc, code=1, label="PERCEPTION_ERROR")
+        raise typer.Exit(code=1) from None
+    output.print_board_detection(detection)
+    if overlay is not None and detection.detected:
+        output_path = overlay
+        if detection.bbox:
+            geometry = BoardGeometry(
+                *detection.bbox,
+                orientation=_orientation(orientation),
+                monitor_id=detection.monitor_id,
+                dpi_scale=frame.dpi_scale,
+            )
+            overlay_image = geometry.overlay(frame.image)
+            import cv2
+
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            cv2.imwrite(str(output_path), overlay_image)
+            output.console.print(f"Overlay: {output_path}")
+    if not detection.detected:
+        raise typer.Exit(code=1)
+
+
+@perception_app.command("board")
+def perception_board(
+    monitor: str | None = typer.Option(None, "--monitor", help="Monitor id."),
+    orientation: str = typer.Option("white", "--orientation", help="white or black."),
+) -> None:
+    """Detect the board and recognize all pieces from screenshot pixels."""
+    settings = _settings()
+    manager = _perception_manager(settings)
+    try:
+        frame, monitor_info = manager.snapshot(monitor)
+        detection = manager.detect(frame, monitor_info, orientation=_orientation(orientation))
+        visual = manager.recognize_visual(
+            frame,
+            detection,
+            orientation=_orientation(orientation),
+        )
+    except (ChessAIError, ValueError) as exc:
+        _handle_exception(exc, code=1, label="PERCEPTION_ERROR")
+        raise typer.Exit(code=1) from None
+    output.print_board_detection(detection)
+    output.print_visual_board(visual)
+    if visual.status is not PerceptionStatus.VALID:
+        raise typer.Exit(code=1)
+
+
+@perception_app.command("calibrate")
+def perception_calibrate(
+    monitor: str | None = typer.Option(None, "--monitor", help="Monitor id."),
+    orientation: str = typer.Option("white", "--orientation", help="white or black."),
+    bbox: str | None = typer.Option(None, "--bbox", help="Manual board box: x,y,w,h."),
+    viewport_width: int = typer.Option(0, "--viewport-width"),
+    viewport_height: int = typer.Option(0, "--viewport-height"),
+    dpr: float = typer.Option(1.0, "--dpr", min=0.5, max=4.0),
+) -> None:
+    """Store and verify a board calibration with an 8x8 overlay."""
+    settings = _settings()
+    manager = _perception_manager(settings)
+    try:
+        frame, monitor_info = manager.snapshot(monitor)
+        selected_orientation = _orientation(orientation)
+        if bbox:
+            geometry = BoardGeometry(
+                *_parse_bbox(bbox),
+                orientation=selected_orientation,
+                monitor_id=monitor_info.monitor_id,
+                dpi_scale=monitor_info.scale,
+            )
+            grid = SquareDetector(manager.theme).validate(frame.image, geometry)
+            if not grid.valid:
+                raise CalibrationError(
+                    "manual bbox does not form a valid 8x8 board",
+                    details={"grid": grid.model_dump()},
+                )
+            detection = BoardDetection(
+                detected=True,
+                status=PerceptionStatus.VALID,
+                bbox=(geometry.left, geometry.top, geometry.width, geometry.height),
+                corners=geometry.corners,
+                confidence=0.8,
+                square_width=geometry.square_width,
+                square_height=geometry.square_height,
+                monitor_id=monitor_info.monitor_id,
+                theme=manager.theme.name,
+                grid=grid,
+            )
+        else:
+            detection = manager.detect(
+                frame,
+                monitor_info,
+                orientation=selected_orientation,
+            )
+        viewport = ViewportSnapshot(
+            width=viewport_width,
+            height=viewport_height,
+            device_scale_factor=dpr,
+        )
+        calibration = manager.calibration.create(
+            detection=detection,
+            monitor=monitor_info,
+            frame=frame,
+            orientation=selected_orientation,
+            viewport=viewport,
+            theme=manager.theme.name,
+        )
+        overlay_path = (
+            settings.data_dir
+            / "perception"
+            / f"{calibration.calibration_id}-overlay.png"
+        )
+        manager.calibration.write_overlay(calibration, frame, overlay_path)
+    except (ChessAIError, ValueError) as exc:
+        _handle_exception(exc, code=1, label="PERCEPTION_ERROR")
+        raise typer.Exit(code=1) from None
+    output.print_calibration(calibration)
+    output.console.print(f"Overlay: {overlay_path}")
+    output.console.print(f"Calibration file: {manager.calibration.path}")
+
+
+@perception_app.command("validate")
+def perception_validate(
+    monitor: str | None = typer.Option(None, "--monitor", help="Monitor id."),
+) -> None:
+    """Recapture and prove that the stored calibration is still valid."""
+    settings = _settings()
+    manager = _perception_manager(settings)
+    calibration = manager.calibration.load()
+    if calibration is None:
+        output.print_error("CALIBRATION_ERROR", "no calibration stored")
+        raise typer.Exit(code=1)
+    try:
+        frame, monitor_info = manager.snapshot(monitor or calibration.monitor_id)
+        detection = manager.detect(
+            frame,
+            monitor_info,
+            orientation=calibration.orientation,
+        )
+        validation = manager.calibration.validate(
+            calibration,
+            monitor=monitor_info,
+            frame=frame,
+            detection=detection,
+        )
+        overlay_path = settings.data_dir / "perception" / "calibration-validation.png"
+        manager.calibration.write_overlay(calibration, frame, overlay_path)
+    except ChessAIError as exc:
+        _fail(exc)
+    output.print_calibration_validation(validation)
+    output.console.print(f"Overlay: {overlay_path}")
+    if not validation.valid:
+        raise typer.Exit(code=1)
+
+
+def _origin_for_url(url: str) -> str:
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url)
+    return f"{parsed.scheme}://{parsed.netloc}"
+
+
+def _parse_point(value: str) -> MousePoint:
+    parts = [int(part.strip()) for part in value.split(",")]
+    if len(parts) != 2:
+        raise ValueError("point must be x,y")
+    return MousePoint(x=parts[0], y=parts[1])
+
+
+def _parse_bbox(value: str) -> tuple[int, int, int, int]:
+    parts = [int(part.strip()) for part in value.split(",")]
+    if len(parts) != 4:
+        raise ValueError("bbox must be x,y,width,height")
+    if parts[2] <= 0 or parts[3] <= 0:
+        raise ValueError("bbox width and height must be positive")
+    return parts[0], parts[1], parts[2], parts[3]
+
+
+def _orientation(value: str) -> Orientation:
+    normalized = value.strip().lower()
+    if normalized == "white":
+        return "white"
+    if normalized == "black":
+        return "black"
+    raise ValueError("orientation must be white or black")
+
+
+def _perception_manager(settings: Settings) -> PerceptionManager:
+    return PerceptionManager(
+        settings.perception,
+        settings.chess,
+        data_dir=settings.data_dir,
+    )
+
+
+def _mouse_controller(settings: Settings) -> WindowsMouseController:
+    application = create_application(settings)
+    return WindowsMouseController(
+        settings.execution,
+        guard=application.components.execution_guard,
+    )
+
+
+@mouse_app.command("status")
+def mouse_status() -> None:
+    """Show mouse execution mode, guard state, and pressed buttons."""
+    settings = _settings()
+    application = create_application(settings)
+    controller = WindowsMouseController(
+        settings.execution,
+        guard=application.components.execution_guard,
+    )
+    status = controller.status()
+    output.print_json(status)
+    decision = application.components.execution_guard.evaluate("mouse status")
+    output.console.print(f"Guard: {decision.code} - {decision.reason}")
+
+
+@mouse_app.command("diagnostics")
+def mouse_diagnostics() -> None:
+    """Show monitors, cursor, DPI, and managed Chrome window mapping."""
+    settings = _settings()
+    inspector = WindowsWindowInspector()
+    diagnostics = inspector.diagnostics()
+    windows: list[WindowMetrics] = []
+    state = BrowserRegistry(settings.data_dir / "browser-state.json").load()
+    if state is not None and state.pid is not None:
+        metrics = inspector.find_window_for_pid(state.pid)
+        if metrics is not None:
+            windows.append(metrics)
+    output.print_mouse_diagnostics(diagnostics, windows)
+
+
+@execution_app.command("status")
+def execution_status() -> None:
+    """Show execution mode, origin allowlist, and calibration status."""
+    settings = _settings()
+    application = create_application(settings)
+    decision = application.components.execution_guard.evaluate("execution status")
+    calibration = _perception_manager(settings).calibration.load()
+    table = Table(title="Execution status")
+    table.add_column("Field", style="bold cyan", no_wrap=True)
+    table.add_column("Value", overflow="fold")
+    table.add_row("Mode", settings.execution.mouse_execution_mode)
+    table.add_row("Guard", f"{decision.code}: {decision.reason}")
+    table.add_row("Allowed origins", ", ".join(settings.execution.allowed_origins))
+    table.add_row("Click strategy", settings.execution.click_strategy)
+    table.add_row("Calibration", calibration.calibration_id if calibration else "none")
+    table.add_row("Calibration state", calibration.state.value if calibration else "-")
+    table.add_row("Rate limit", f"{settings.execution.max_actions_per_minute}/min")
+    output.console.print(table)
+
+
+@execution_app.command("test")
+def execution_test(
+    target: str = typer.Option("local-fixture", "--target"),
+    uci: str = typer.Option(..., "--uci", help="Legal UCI move on the current fixture."),
+    promote_widget: str | None = typer.Option(
+        None,
+        "--promotion-widget",
+        help="Optional x,y screen point for a promotion button.",
+    ),
+) -> None:
+    """Execute one explicitly authorized move on the localhost fixture."""
+    settings = _settings()
+    if target != "local-fixture":
+        output.print_error("EXECUTION_DENIED", "Phase 4 supports only --target local-fixture")
+        raise typer.Exit(code=2)
+    if settings.execution.mouse_execution_mode != "enabled":
+        output.print_error(
+            "EXECUTION_DISABLED",
+            "set CHESS_AI_EXECUTION__MOUSE_EXECUTION_MODE=enabled only for local tests",
+        )
+        raise typer.Exit(code=2)
+    application = create_application(settings)
+    calibrations = _perception_manager(settings).calibration
+    calibration = calibrations.load()
+    if calibration is None:
+        output.print_error("CALIBRATION_ERROR", "run 'chess-ai perception calibrate' first")
+        raise typer.Exit(code=2)
+    connector = create_browser_connector(settings)
+    adapter = LocalFixtureChessAdapter(settings.chess)
+    authorizer = ExecutionAuthorizer(
+        settings.execution,
+        application.components.execution_guard,
+    )
+    mouse = WindowsMouseController(
+        settings.execution,
+        guard=application.components.execution_guard,
+    )
+    executor = MoveExecutor(
+        settings.execution,
+        mouse=mouse,
+        calibration_manager=calibrations,
+        authorizer=authorizer,
+        auditor=ExecutionAuditor(settings.data_dir / "execution-audit.jsonl"),
+    )
+    store = ExecutionStore(settings.data_dir / "last-execution.json")
+    promotion_point = _parse_point(promote_widget) if promote_widget else None
+
+    async def _execute_local() -> ExecutionResult:
+        try:
+            await connector.connect()
+            tab_id, page = await connector.open_page()
+            await page.bring_to_front()
+            state = BrowserRegistry(settings.data_dir / "browser-state.json").load()
+            inspector = WindowsWindowInspector()
+            window = (
+                inspector.find_window_for_pid(state.pid)
+                if state is not None and state.pid is not None
+                else None
+            )
+            if window is not None:
+                activate_window(window.hwnd)
+            await asyncio.sleep(0.5)
+            snapshot = await connector.inspect(tab_id)
+            if not adapter.supports(snapshot):
+                raise ObservationIncompleteError("current tab is not the local chess fixture")
+            observation = await adapter.observe(snapshot)
+            if not observation.analysis_ready or not observation.current_fen:
+                raise ObservationIncompleteError("fixture board is not fully verified")
+            origin = _origin_for_url(page.url)
+            from urllib.parse import urlparse
+
+            if (urlparse(origin).hostname or "").lower() not in {
+                "127.0.0.1",
+                "localhost",
+                "::1",
+            }:
+                raise ExecutionDeniedError("execution is loopback-only")
+            manager = _perception_manager(settings)
+            frame, monitor = manager.snapshot(calibration.monitor_id)
+            detection = manager.detect(
+                frame,
+                monitor,
+                orientation=calibration.orientation,
+            )
+            viewport = viewport_snapshot(await read_viewport_metrics(page))
+            validation = calibrations.validate(
+                calibration,
+                monitor=monitor,
+                frame=frame,
+                detection=detection,
+                viewport=viewport,
+            )
+            if not validation.valid:
+                raise CalibrationError(
+                    "calibration is stale",
+                    details={"reasons": list(validation.reasons)},
+                )
+            observation = observation.model_copy(
+                update={"calibration_id": calibration.calibration_id}
+            )
+            target_obj = ExecutionTarget(
+                target_id=target,
+                origin=origin,
+                tab_id=tab_id,
+                process_id=state.pid if state else None,
+                window_handle=window.hwnd if window is not None else None,
+                title="",
+            )
+            authorization = issue_local_authorization(
+                target_obj,
+                ttl_seconds=settings.execution.authorization_ttl_seconds,
+            )
+            fen = observation.current_fen
+            if not fen:
+                raise ObservationIncompleteError("fixture FEN is unavailable")
+            board = FenManager(settings.chess).parse(fen)
+            move = chess.Move.from_uci(uci)
+            if move not in board.legal_moves:
+                raise ChessAIError("UCI move is illegal on the current fixture position")
+            source = chess.square_name(move.from_square)
+            destination = chess.square_name(move.to_square)
+            board_after = board.copy()
+            san = board_after.san(move)
+            board_after.push(move)
+            request = ExecutionRequest(
+                target=target_obj,
+                authorization=authorization,
+                calibration_id=calibration.calibration_id,
+                board_fen=fen,
+                uci=uci,
+                san=san,
+                source_square=source,
+                destination_square=destination,
+                promotion=move.uci()[-1] if move.promotion else None,
+                promotion_widget_point=promotion_point,
+                expected_fen_after=board_after.fen(),
+            )
+
+            async def observe_after() -> BoardObservation:
+                current = await connector.inspect(tab_id)
+                return await adapter.observe(current)
+
+            result = await executor.execute(
+                request,
+                observation=observation,
+                calibration_validation=validation,
+                current_origin=origin,
+                current_tab_id=tab_id,
+                monitor=monitor,
+                process_id=target_obj.process_id,
+                observe_after=observe_after,
+            )
+            store.save(
+                result,
+                calibration_id=calibration.calibration_id,
+                tab_id=tab_id,
+                origin=origin,
+            )
+            return result
+        finally:
+            await connector.disconnect()
+
+    try:
+        result = _run(_execute_local())
+    except (ChessAIError, ValueError) as exc:
+        _handle_exception(exc, code=2, label="EXECUTION_ERROR")
+        raise typer.Exit(code=2) from None
+    output.print_execution_result(result)
+    if result.status is not ExecutionStatus.SUCCESS:
+        raise typer.Exit(code=1)
+
+
+@execution_app.command("verify")
+def execution_verify() -> None:
+    """Compare the latest observed fixture position with the last expected FEN."""
+    settings = _settings()
+    store = ExecutionStore(settings.data_dir / "last-execution.json")
+    payload = store.load()
+    if payload is None:
+        output.print_error("EXECUTION_ERROR", "no previous execution result")
+        raise typer.Exit(code=1)
+    result_data = payload["result"]
+    result = ExecutionResult.model_validate(result_data)
+    connector = create_browser_connector(settings)
+    adapter = LocalFixtureChessAdapter(settings.chess)
+
+    async def _observe() -> BoardObservation:
+        try:
+            await connector.connect()
+            snapshot = await connector.inspect()
+            if not adapter.supports(snapshot):
+                raise ObservationIncompleteError("current tab is not the fixture")
+            return await adapter.observe(snapshot)
+        finally:
+            await connector.disconnect()
+
+    try:
+        actual = _run(_observe())
+    except ChessAIError as exc:
+        _fail(exc)
+    verification = ExecutionVerifier().verify(
+        before_fen=result.before_fen,
+        expected_fen_after=result.expected_fen_after or result.before_fen,
+        actual=actual,
+        expected_move_uci=result.move_uci,
+    )
+    output.console.print(
+        f"Verification: [bold]{verification.status.value}[/bold] verified={verification.verified} "
+        f"{verification.detail}"
+    )
+    if not verification.verified:
+        raise typer.Exit(code=1)
+
+
+@execution_app.command("stop")
+def execution_stop() -> None:
+    """Engage emergency stop and release all mouse buttons immediately."""
+    settings = _settings()
+    emergency = EmergencyStop(settings.emergency_stop_path)
+    emergency.engage("execution_stop")
+    mouse = WindowsMouseController(settings.execution)
+    released = mouse.release_all()
+    output.print_json(
+        {
+            "emergency_stop": "engaged",
+            "mouse_buttons_released": released,
+            "pressed_buttons": list(mouse.backend.pressed_buttons()),
+        }
+    )
+
+
+@execution_app.command("reset")
+def execution_reset() -> None:
+    """Clear emergency stop only after all mouse buttons are released."""
+    settings = _settings()
+    mouse = WindowsMouseController(settings.execution)
+    released = mouse.release_all()
+    pressed = tuple(mouse.backend.pressed_buttons())
+    if not released or pressed:
+        output.print_error(
+            "EXECUTION_NOT_SAFE",
+            f"mouse buttons remain pressed: {', '.join(pressed) or 'release failure'}",
+        )
+        raise typer.Exit(code=1)
+    emergency = EmergencyStop(settings.emergency_stop_path)
+    cleared = emergency.clear()
+    output.print_json(
+        {
+            "mouse_buttons_released": True,
+            "emergency_stop_cleared": cleared,
+        }
+    )
 
 
 @app.command("doctor")

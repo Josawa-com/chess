@@ -138,20 +138,36 @@ class ChessSettings(_StrictModel):
 
 
 class PerceptionSettings(_StrictModel):
-    """Vision pipeline settings. Implemented in Phase 4."""
+    """Vision pipeline settings."""
 
     screenshot_interval_ms: int = Field(default=500, ge=100, le=10_000)
     board_confidence_threshold: float = Field(default=0.90, ge=0.0, le=1.0)
+    piece_confidence_threshold: float = Field(default=0.48, ge=0.0, le=1.0)
+    board_theme: str = "standard"
+    board_light_color: str = "#f0d9b5"
+    board_dark_color: str = "#b58863"
+    board_color_tolerance: int = Field(default=45, ge=5, le=150)
     max_frame_bytes: int = Field(default=8 * 1024 * 1024, ge=1024)
+    capture_monitor: str | None = None
 
 
 class ExecutionSettings(_StrictModel):
-    """Mouse execution is disabled unless explicitly enabled, and Phase 1 blocks it."""
+    """Guarded local mouse execution settings."""
 
     mouse_execution_mode: MouseExecutionMode = "disabled"
     require_verification: bool = True
     dry_run: bool = True
     action_delay_ms: int = Field(default=30, ge=0, le=5000)
+    click_settle_ms: int = Field(default=150, ge=0, le=5000)
+    click_move_delay_ms: int = Field(default=60, ge=0, le=1000)
+    click_hold_ms: int = Field(default=60, ge=0, le=2000)
+    input_timeout_ms: int = Field(default=2000, ge=100, le=10_000)
+    verification_timeout_ms: int = Field(default=3000, ge=100, le=30_000)
+    max_actions_per_minute: int = Field(default=30, ge=1, le=600)
+    allowed_origins: tuple[str, ...] = ("http://127.0.0.1", "http://localhost")
+    authorization_ttl_seconds: float = Field(default=60.0, gt=0, le=3600)
+    require_calibration: bool = True
+    click_strategy: Literal["click", "drag"] = "click"
 
 
 class SafetySettings(_StrictModel):

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>NEXUS Chess Execution Fixture</title>
+  <style>
+    html, body { margin: 10px; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #f6f7fb; color: #111; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    #chess-fixture { width: 400px; }
+    #board { display: grid; grid-template-columns: repeat(8, 50px); width: 400px; border: 0; }
+    .square { width: 50px; height: 50px; position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .square.light { background: #f0d9b5; }
+    .square.dark { background: #b58863; }
+    .square.selected { outline: 3px solid #22c55e; outline-offset: -3px; }
+    .square .piece { width: 73%; height: 73%; pointer-events: none; user-select: none; }
+    .panel { margin-top: 12px; width: 400px; background: #fff; border: 1px solid #ddd; padding: 10px; box-sizing: border-box; }
+    #status { font-weight: 600; min-height: 20px; }
+    #history { font-family: monospace; font-size: 12px; white-space: pre-wrap; }
+    #promotion-choice { margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>NEXUS Local Chess Execution Fixture</h1>
+  <div id="chess-fixture" data-chess-fixture="local">
+    <div id="board" role="grid" aria-label="Execution board"></div>
+    <div class="panel">
+      <div>Side to move: <span id="side">-</span></div>
+      <div>Status: <span id="status">loading...</span></div>
+      <div>History: <span id="history">[]</span></div>
+      <label for="promotion-choice">Promotion (manual)</label>
+      <select id="promotion-choice">
+        <option value="q">Queen</option>
+        <option value="r">Rook</option>
+        <option value="b">Bishop</option>
+        <option value="n">Knight</option>
+      </select>
+    </div>
+  </div>
+
+  <script>
+    const pieceImages = {};
+    for (const color of ['w', 'b']) {
+      for (const kind of ['K','Q','R','B','N','P']) {
+        const code = color + kind;
+        const img = new Image();
+        img.src = '/pieces/' + code + '.png';
+        pieceImages[code] = img;
+      }
+    }
+    const fixtures = document.getElementById('chess-fixture');
+    const boardEl = document.getElementById('board');
+    let state = null;
+    let selected = null;
+
+    function fenPieces(fen) {
+      const placement = fen.split(' ')[0];
+      const pieces = {};
+      placement.split('/').forEach((rank, rankIndex) => {
+        let file = 0;
+        for (const ch of rank) {
+          if (/[1-8]/.test(ch)) { file += Number(ch); continue; }
+          if (file < 8) {
+            pieces[String.fromCharCode(97 + file) + (8 - rankIndex)] =
+              (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase();
+            file += 1;
+          }
+        }
+      });
+      return pieces;
+    }
+
+    function render() {
+      const pieces = fenPieces(state.fen);
+      const black = state.orientation === 'black';
+      boardEl.innerHTML = '';
+      const ranks = black ? [1,2,3,4,5,6,7,8] : [8,7,6,5,4,3,2,1];
+      const files = black ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+      for (const rank of ranks) {
+        for (const file of files) {
+          const name = String.fromCharCode(97 + file) + rank;
+          const square = document.createElement('div');
+          square.className = 'square ' + ((file + rank) % 2 === 0 ? 'light' : 'dark');
+          square.dataset.square = name;
+          square.dataset.piece = pieces[name] || '';
+          square.setAttribute('role', 'gridcell');
+          square.setAttribute('aria-label', 'Square ' + name);
+          if (pieces[name]) {
+            const img = document.createElement('img');
+            img.className = 'piece';
+            img.src = '/pieces/' + pieces[name] + '.png';
+            img.alt = pieces[name];
+            square.appendChild(img);
+          }
+          if (selected === name) square.classList.add('selected');
+          square.addEventListener('click', () => onClickSquare(name));
+          boardEl.appendChild(square);
+        }
+      }
+      fixtures.dataset.currentFen = state.fen;
+      fixtures.dataset.initialFen = state.initial_fen;
+      fixtures.dataset.moveHistory = JSON.stringify(state.moves || []);
+      fixtures.dataset.sideToMove = state.side;
+      fixtures.dataset.orientation = state.orientation;
+      document.getElementById('side').textContent = state.side;
+      document.getElementById('status').textContent = state.status;
+      document.getElementById('history').textContent = JSON.stringify(state.moves || []);
+    }
+
+    async function fetchState() {
+      const response = await fetch('/api/state', {cache: 'no-store'});
+      state = await response.json();
+      render();
+    }
+
+    async function onClickSquare(square) {
+      if (!selected) {
+        selected = square;
+        render();
+        return;
+      }
+      if (selected === square) {
+        selected = null;
+        render();
+        return;
+      }
+      const source = selected;
+      selected = null;
+      const response = await fetch('/api/move', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          from: source,
+          to: square,
+          promotion: document.getElementById('promotion-choice').value,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        document.getElementById('status').textContent = 'ILLEGAL: ' + payload.error;
+        render();
+        return;
+      }
+      state = payload;
+      render();
+    }
+
+    fetchState();
+  </script>
+</body>
+</html>

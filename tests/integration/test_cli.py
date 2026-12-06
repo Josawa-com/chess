@@ -22,22 +22,33 @@ def _data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 def test_help_lists_phase_one_commands() -> None:
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
-    for command in ("info", "doctor", "config", "browser", "engine", "stop"):
+    for command in (
+        "info",
+        "doctor",
+        "config",
+        "browser",
+        "engine",
+        "board",
+        "perception",
+        "mouse",
+        "execution",
+        "stop",
+    ):
         assert command in result.output
 
 
 def test_version_option() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "0.3.0" in result.output
+    assert "0.4.0" in result.output
 
 
 def test_info_is_honest() -> None:
     result = runner.invoke(app, ["info"])
     assert result.exit_code == 0, result.output
-    assert "Phase 3" in result.output
+    assert "Phase 4" in result.output
     assert "Chrome/CDP" in result.output
-    assert "Stockfish analysis" in result.output
+    assert "Stockfish" in result.output
 
 
 def test_config_show() -> None:

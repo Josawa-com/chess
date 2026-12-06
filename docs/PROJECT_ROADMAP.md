@@ -1,6 +1,6 @@
 # NEXUS CHESS AI — Six-Phase Roadmap
 
-**Current status:** Phases 1–3 complete. Phase 4 has **not** started.
+**Current status:** Phases 1-4 complete. Phase 5 has **not** started.
 
 Each phase has a hard exit gate. A later phase may not be used to hide a missing
 earlier result. Claims must be backed by source, tests, and recorded command
@@ -78,23 +78,27 @@ Exit gate met with real Stockfish 19 on Windows 11: UCI handshake, options,
 start position, mate, check, MultiPV, timeout recovery, engine reuse, and
 shutdown. Details: `docs/PHASE_3_TEST_REPORT.md`.
 
-## Phase 4 — Perception & Mouse Execution (not started)
+## Phase 4 — Perception & Guarded Mouse Execution (complete)
 
 **Goal:** Recognize the board from screenshots and deliver a move only after
 permission and guard checks.
 
-Planned work:
+Delivered:
 
-- MSS/OpenCV screenshot capture for the authorized board region;
-- board detector and piece-recognition pipeline;
-- coordinate mapper from board squares to physical pixels;
-- drag/click executor using Windows `SendInput`;
-- before/after board verification and effect-not-verified reporting;
-- emergency-stop, human-interference, and foreground-window checks;
-- no execution on unsupported or competitive human games.
+- MSS capture with monitor/DPI/negative-coordinate support;
+- OpenCV color-mask board detector with 8x8 checkerboard validation;
+- persisted calibration with explicit staleness reasons and overlays;
+- local-template piece recognition for all 12 pieces plus empty/unknown;
+- square/viewport/DPI/screen coordinate mapping;
+- click and drag executors using Windows `SendInput`;
+- explicit authorization (origin, tab, target, PID, TTL), rate limiting, audit;
+- before/after FEN verification and explicit uncertain/failed statuses;
+- emergency stop, tracked-button release, and real cursor restoration;
+- loopback-only local fixture; remote origins remain observe-only.
 
-Exit gate: dry-run and local-test-board execution tests; guard tests prove that
-disabled or stopped execution cannot reach the mouse.
+Exit gate met: real MSS capture, real OpenCV recognition, and one real authorized
+`e2e4` `SendInput` move were verified on the local fixture. Mock tests separately
+prove that disabled/stopped execution cannot reach a real backend.
 
 ## Phase 5 — Autonomous Chess Loop
 

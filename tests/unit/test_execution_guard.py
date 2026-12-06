@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from chess_ai.core.config import Settings
-from chess_ai.errors import EmergencyStopActiveError, ExecutionBlockedError
+from chess_ai.errors import EmergencyStopActiveError
 from chess_ai.safety.emergency_stop import EmergencyStop
 from chess_ai.safety.execution_guard import ExecutionGuard
 from chess_ai.safety.permission_manager import PermissionManager, PermissionScope
@@ -27,14 +27,13 @@ def test_disabled_execution_is_denied(tmp_path: Path) -> None:
     assert decision.code == "execution_disabled"
 
 
-def test_enabled_execution_is_still_blocked_in_phase_one(tmp_path: Path) -> None:
+def test_enabled_execution_is_allowed_in_phase_four(tmp_path: Path) -> None:
     settings = _settings(tmp_path, "enabled")
     guard = ExecutionGuard(settings, EmergencyStop(settings.emergency_stop_path))
     decision = guard.evaluate("mouse click")
-    assert decision.allowed is False
-    assert decision.code == "not_implemented"
-    with pytest.raises(ExecutionBlockedError):
-        guard.require("mouse click")
+    assert decision.allowed is True
+    assert decision.code == "allowed"
+    guard.require("mouse click")
 
 
 def test_dry_run_never_authorizes_system_input(tmp_path: Path) -> None:
