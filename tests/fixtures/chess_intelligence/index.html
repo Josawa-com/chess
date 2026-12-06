@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>NEXUS Chess Intelligence Fixture</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #f6f7fb; color: #111; }
+    #chess-fixture { display: grid; grid-template-columns: 420px minmax(280px, 640px); gap: 24px; }
+    .board-wrap { display: flex; flex-direction: column; gap: 12px; }
+    .board { display: grid; grid-template-columns: repeat(8, 50px); width: 400px; border: 3px solid #222; }
+    .square { width: 50px; height: 50px; position: relative; display: flex; align-items: center; justify-content: center; }
+    .square.light { background: #f0d9b5; }
+    .square.dark { background: #b58863; }
+    .square .coord { position: absolute; left: 2px; top: 1px; font-size: 9px; color: #333; opacity: .65; }
+    .square .piece { font-size: 32px; user-select: none; }
+    .meta { background: white; border: 1px solid #ddd; padding: 14px; border-radius: 8px; }
+    .meta h3 { margin-top: 0; }
+    code, pre { background: #f2f2f2; padding: 2px 4px; border-radius: 4px; }
+    pre { white-space: pre-wrap; word-break: break-all; }
+    .status { font-weight: 600; }
+    .warn { color: #9a3412; }
+  </style>
+</head>
+<body>
+  <h1>NEXUS Local Chess Fixture</h1>
+  <p>Data-driven fixture for Phase 3 browser-to-chess adapter tests. It is not a chess engine.</p>
+
+  <div id="chess-fixture" data-chess-fixture="local">
+    <div class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="Local chess board"></div>
+      <label for="scenario">Scenario</label>
+      <select id="scenario">
+        <option value="start">start</option>
+        <option value="normal">normal move</option>
+        <option value="capture">capture</option>
+        <option value="check">check</option>
+        <option value="checkmate">checkmate</option>
+        <option value="castling">castling</option>
+        <option value="en_passant">en passant</option>
+        <option value="promotion">promotion</option>
+        <option value="stalemate">stalemate</option>
+        <option value="draw">draw</option>
+        <option value="desync">desync</option>
+        <option value="position_only">position only</option>
+      </select>
+    </div>
+    <div class="meta">
+      <h3>Fixture metadata</h3>
+      <div>Side to move: <span id="side-label">-</span></div>
+      <div>Status: <span id="status-label" class="status">-</span></div>
+      <div>Current FEN:</div>
+      <pre id="current-fen-display">-</pre>
+      <div>Initial FEN:</div>
+      <pre id="initial-fen-display">-</pre>
+      <div>Move history:</div>
+      <pre id="history-display">[]</pre>
+      <p class="warn">Canvas/SVG boards are not used. This fixture exposes DOM square and piece data for the Phase 3 adapter.</p>
+    </div>
+  </div>
+
+  <script src="scenarios.js"></script>
+  <script>
+    const PIECES = {
+      P: '♙', N: '♘', B: '♗', R: '♖', Q: '♕', K: '♔',
+      p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚'
+    };
+    const FILES = ['a','b','c','d','e','f','g','h'];
+    const root = document.getElementById('chess-fixture');
+    const board = document.getElementById('board');
+
+    function piecesFromFen(fen) {
+      const placement = (fen || '').split(' ')[0];
+      const map = {};
+      placement.split('/').forEach((rank, rankIndex) => {
+        let file = 0;
+        for (const char of rank) {
+          if (/[1-8]/.test(char)) {
+            file += Number(char);
+            continue;
+          }
+          if (file < 8) {
+            const square = FILES[file] + (8 - rankIndex);
+            map[square] = (char === char.toUpperCase() ? 'w' : 'b') + char.toUpperCase();
+            file += 1;
+          }
+        }
+      });
+      return map;
+    }
+
+    function render(fen) {
+      const pieces = piecesFromFen(fen);
+      board.innerHTML = '';
+      for (let rank = 8; rank >= 1; rank -= 1) {
+        for (let file = 0; file < 8; file += 1) {
+          const name = FILES[file] + rank;
+          const square = document.createElement('div');
+          square.className = 'square ' + ((file + rank) % 2 === 0 ? 'light' : 'dark');
+          square.dataset.square = name;
+          square.setAttribute('role', 'gridcell');
+          square.setAttribute('aria-label', 'Square ' + name);
+          if (pieces[name]) {
+            square.dataset.piece = pieces[name];
+            const piece = document.createElement('span');
+            piece.className = 'piece';
+            const color = pieces[name][0];
+            const kind = pieces[name][1];
+            piece.textContent = PIECES[color === 'w' ? kind.toUpperCase() : kind.toLowerCase()] || '?';
+            square.appendChild(piece);
+          }
+          const coord = document.createElement('span');
+          coord.className = 'coord';
+          coord.textContent = name;
+          square.appendChild(coord);
+          board.appendChild(square);
+        }
+      }
+    }
+
+    function applyScenario(name) {
+      const scenario = window.CHESS_SCENARIOS[name];
+      if (!scenario) throw new Error('Unknown scenario ' + name);
+      const displayFen = scenario.display || scenario.current;
+      const metadataMode = ['desync', 'position_only'].includes(name);
+      if (name === 'position_only') {
+        delete root.dataset.currentFen;
+        delete root.dataset.initialFen;
+        delete root.dataset.moveHistory;
+        delete root.dataset.sideToMove;
+      } else {
+        root.dataset.currentFen = scenario.current;
+        root.dataset.initialFen = scenario.initial;
+        root.dataset.moveHistory = JSON.stringify(scenario.moves || []);
+        root.dataset.sideToMove = scenario.side;
+      }
+      root.dataset.orientation = 'white';
+      root.dataset.chessFixture = 'local';
+      render(displayFen);
+      document.getElementById('current-fen-display').textContent =
+        name === 'position_only' ? '(not provided)' : scenario.current;
+      document.getElementById('initial-fen-display').textContent =
+        name === 'position_only' ? '(not provided)' : scenario.initial;
+      document.getElementById('history-display').textContent =
+        name === 'position_only' ? '[]' : JSON.stringify(scenario.moves || []);
+      document.getElementById('side-label').textContent =
+        name === 'position_only' ? '(not provided)' : scenario.side;
+      document.getElementById('status-label').textContent = scenario.status;
+      document.getElementById('scenario').value = name;
+      root.dataset.scenario = name;
+      return {name, displayFen, metadataMode};
+    }
+
+    const requested = new URLSearchParams(location.search).get('scenario') || 'start';
+    document.getElementById('scenario').addEventListener('change', (event) => {
+      applyScenario(event.target.value);
+    });
+    window.chessFixture = {applyScenario, piecesFromFen};
+    applyScenario(window.CHESS_SCENARIOS[requested] ? requested : 'start');
+  </script>
+</body>
+</html>

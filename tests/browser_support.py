@@ -14,6 +14,7 @@ from chess_ai.core.config import Settings
 from chess_ai.errors import ChromeNotFoundError
 
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "browser_observer"
+CHESS_FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "chess_intelligence"
 
 
 def chrome_available() -> bool:

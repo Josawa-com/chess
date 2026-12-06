@@ -29,15 +29,15 @@ def test_help_lists_phase_one_commands() -> None:
 def test_version_option() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "0.2.0" in result.output
+    assert "0.3.0" in result.output
 
 
 def test_info_is_honest() -> None:
     result = runner.invoke(app, ["info"])
     assert result.exit_code == 0, result.output
-    assert "Phase 2" in result.output
+    assert "Phase 3" in result.output
     assert "Chrome/CDP" in result.output
-    assert "read-only over CDP" in result.output
+    assert "Stockfish analysis" in result.output
 
 
 def test_config_show() -> None:
@@ -67,8 +67,8 @@ def test_browser_status_does_not_claim_connection() -> None:
 def test_engine_status_does_not_claim_engine_start() -> None:
     result = runner.invoke(app, ["engine", "status"])
     assert result.exit_code == 0, result.output
-    assert "NOT_CONFIGURED" in result.output
-    assert "No engine process was started" in result.output
+    assert "NOT_RUNNING" in result.output or "NOT_CONFIGURED" in result.output
+    assert "persistent engine process starts only" in result.output
 
 
 def test_doctor_runs_real_checks() -> None:

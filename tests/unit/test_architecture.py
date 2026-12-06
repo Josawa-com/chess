@@ -82,6 +82,16 @@ def test_execution_does_not_choose_chess_strategy() -> None:
     assert _violations("execution", ("chess_ai.engine", "chess_ai.chess")) == []
 
 
+def test_chess_domain_does_not_import_engines_browser_or_execution() -> None:
+    assert (
+        _violations(
+            "chess",
+            ("chess_ai.engine", "chess_ai.browser", "chess_ai.execution", "chess_ai.cli"),
+        )
+        == []
+    )
+
+
 def test_contracts_are_independent() -> None:
     forbidden = (
         "chess_ai.core",

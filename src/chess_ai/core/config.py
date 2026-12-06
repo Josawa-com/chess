@@ -85,13 +85,22 @@ class BrowserSettings(_StrictModel):
 
 
 class EngineSettings(_StrictModel):
-    """Local Stockfish settings. The process is started in Phase 3."""
+    """Local Stockfish process and analysis settings."""
 
     stockfish_path: Path | None = None
+    extra_search_paths: tuple[Path, ...] = ()
+    expected_sha256: str | None = None
     threads: int = Field(default=2, ge=1, le=64)
     hash_mb: int = Field(default=128, ge=16, le=4096)
+    multipv: int = Field(default=1, ge=1, le=10)
+    show_wdl: bool = True
+    skill_level: int | None = Field(default=None, ge=0, le=20)
     analysis_time_limit_seconds: float = Field(default=2.0, gt=0, le=60)
     analysis_depth: int = Field(default=18, ge=1, le=60)
+    analysis_nodes: int | None = Field(default=None, ge=1)
+    startup_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    shutdown_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
+    analysis_timeout_grace_seconds: float = Field(default=3.0, ge=0, le=30)
 
     @field_validator("stockfish_path", mode="before")
     @classmethod
@@ -103,6 +112,29 @@ class EngineSettings(_StrictModel):
         if isinstance(value, str):
             return Path(value).expanduser()
         return value
+
+    @field_validator("extra_search_paths", mode="before")
+    @classmethod
+    def _expand_search_paths(cls, value: object) -> object:
+        if value in (None, ""):
+            return ()
+        if isinstance(value, str):
+            return (Path(value).expanduser(),)
+        if isinstance(value, (list, tuple)):
+            return tuple(
+                item.expanduser() if isinstance(item, Path) else Path(str(item)).expanduser()
+                for item in value
+            )
+        return value
+
+
+class ChessSettings(_StrictModel):
+    """Chess input bounds and defaults."""
+
+    max_fen_chars: int = Field(default=500, ge=50, le=5000)
+    max_pgn_chars: int = Field(default=1_000_000, ge=100, le=10_000_000)
+    max_history_moves: int = Field(default=2000, ge=1, le=20_000)
+    position_only_default_side: Literal["white", "black"] = "white"
 
 
 class PerceptionSettings(_StrictModel):
@@ -187,6 +219,7 @@ class Settings(BaseSettings):
 
     data_dir: Path = Field(default_factory=default_data_dir)
     browser: BrowserSettings = Field(default_factory=BrowserSettings)
+    chess: ChessSettings = Field(default_factory=ChessSettings)
     engine: EngineSettings = Field(default_factory=EngineSettings)
     perception: PerceptionSettings = Field(default_factory=PerceptionSettings)
     execution: ExecutionSettings = Field(default_factory=ExecutionSettings)

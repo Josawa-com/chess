@@ -28,6 +28,11 @@ def test_safe_defaults(tmp_path: Path) -> None:
     assert settings.safety.emergency_stop_enabled is True
     assert str(settings.database_path).endswith("chess-ai.db")
     assert settings.engine.stockfish_path is None
+    assert settings.engine.threads == 2
+    assert settings.engine.hash_mb == 128
+    assert settings.engine.multipv == 1
+    assert settings.engine.startup_timeout_seconds == 10.0
+    assert settings.chess.max_fen_chars == 500
 
 
 def test_user_data_dir_is_dedicated_by_default(tmp_path: Path) -> None:

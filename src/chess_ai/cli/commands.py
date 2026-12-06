@@ -19,12 +19,21 @@ from rich.table import Table
 
 from chess_ai.bootstrap import create_application, create_browser_connector
 from chess_ai.browser.observer_output import ObserverRenderer, stats_payload
+from chess_ai.chess.board_observation import BoardObservation, ObservationCompleteness
+from chess_ai.chess.board_store import BoardStateStore
+from chess_ai.chess.browser_position_adapter import LocalFixtureChessAdapter
+from chess_ai.chess.fen_manager import FenManager
+from chess_ai.chess.observation_reconciler import reconcile
+from chess_ai.chess.position_confidence import confidence_for
 from chess_ai.cli import output
 from chess_ai.cli.terminal_ui import show_banner
 from chess_ai.contracts import ComponentStatus
 from chess_ai.core.config import Settings, load_settings
 from chess_ai.core.orchestrator import HealthCheck, HealthReport, HealthStatus
-from chess_ai.errors import ChessAIError
+from chess_ai.engine.analysis_models import AnalysisBundle
+from chess_ai.engine.engine_models import EngineHealth, EngineInfo, SearchLimit
+from chess_ai.engine.stockfish_engine import StockfishEngine
+from chess_ai.errors import ChessAIError, ObservationIncompleteError
 from chess_ai.safety.emergency_stop import EmergencyStop
 from chess_ai.version import APP_NAME, PHASE, PROJECT_TAGLINE, __version__
 
@@ -32,17 +41,20 @@ app = typer.Typer(
     name="chess-ai",
     help=(
         f"{APP_NAME}: {PROJECT_TAGLINE}. "
-        "Phase 2 adds real Chrome/CDP observation; chess analysis and input remain out of scope."
+        "Phase 3 adds local python-chess validation, PGN/FEN, and Stockfish analysis; "
+        "mouse input remains out of scope."
     ),
     no_args_is_help=True,
     add_completion=False,
 )
 config_app = typer.Typer(help="Inspect validated configuration.", no_args_is_help=True)
 browser_app = typer.Typer(help="Manage Chrome/CDP and observe DOM changes.", no_args_is_help=True)
-engine_app = typer.Typer(help="Inspect local Stockfish integration state.", no_args_is_help=True)
+engine_app = typer.Typer(help="Manage the local Stockfish UCI process.", no_args_is_help=True)
+board_app = typer.Typer(help="Inspect and reconcile browser chess positions.", no_args_is_help=True)
 app.add_typer(config_app, name="config")
 app.add_typer(browser_app, name="browser")
 app.add_typer(engine_app, name="engine")
+app.add_typer(board_app, name="board")
 
 
 def _version_callback(value: bool) -> None:
@@ -117,8 +129,8 @@ def info() -> None:
     )
     output.console.print(table)
     output.console.print(
-        "\n[dim]Phase 2 observes Chrome read-only over CDP. Stockfish and mouse "
-        "execution are not implemented.[/dim]"
+        "\n[dim]Phase 3 adds local chess validation, PGN/FEN support, and Stockfish "
+        "analysis. Mouse execution is not implemented.[/dim]"
     )
 
 
@@ -418,15 +430,324 @@ def browser_observe(
 def engine_status(
     as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
 ) -> None:
-    """Report real Stockfish configuration and availability, without starting it."""
+    """Report real Stockfish discovery and process state, without starting it."""
     settings = _settings()
-    application = create_application(settings)
-    status = _run(application.components.engine.status())
+    engine = StockfishEngine(settings.engine)
+    status = _run(engine.status())
     if as_json:
         output.print_json(_status_payload(status))
         return
     output.print_component_status("Stockfish", status)
-    output.console.print("\n[dim]No engine process was started by this command.[/dim]")
+    output.console.print(
+        "\n[dim]A persistent engine process starts only for analysis or engine test.[/dim]"
+    )
+
+
+@engine_app.command("locate")
+def engine_locate(
+    as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
+) -> None:
+    """Find and hash-verify a Stockfish executable without running it."""
+    settings = _settings()
+    try:
+        installation = _run(StockfishEngine(settings.engine).locate())
+    except ChessAIError as exc:
+        _fail(exc)
+    if as_json:
+        output.print_json(
+            {
+                "path": str(installation.path),
+                "source": installation.source,
+                "sha256": installation.sha256,
+                "pe_header": installation.pe_header,
+                "verified_checksum": installation.verified_checksum,
+            }
+        )
+        return
+    output.print_engine_location(
+        path=str(installation.path),
+        source=installation.source,
+        sha256=installation.sha256,
+        pe_header=installation.pe_header,
+        verified_checksum=installation.verified_checksum,
+    )
+
+
+@engine_app.command("test")
+def engine_test(
+    as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
+) -> None:
+    """Start Stockfish, complete UCI handshake, and show actual options."""
+    settings = _settings()
+    engine = StockfishEngine(settings.engine)
+
+    async def _test() -> tuple[EngineInfo, EngineHealth]:
+        try:
+            info = await engine.start()
+            health = await engine.health()
+            return info, health
+        finally:
+            await engine.close()
+
+    try:
+        info, health = _run(_test())
+    except ChessAIError as exc:
+        _fail(exc)
+    if as_json:
+        output.print_json(
+            {
+                "info": info.model_dump(mode="json"),
+                "health": health.model_dump(mode="json"),
+            }
+        )
+        return
+    output.print_engine_info(info, health)
+    output.print_engine_options(info.options)
+
+
+@engine_app.command("configure")
+def engine_configure(
+    as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
+) -> None:
+    """Validate configured Threads/Hash/MultiPV against the actual engine."""
+    settings = _settings()
+    engine = StockfishEngine(settings.engine)
+
+    async def _configure() -> tuple[EngineInfo, EngineHealth]:
+        try:
+            info = await engine.start()
+            health = await engine.health()
+            return info, health
+        finally:
+            await engine.close()
+
+    try:
+        info, health = _run(_configure())
+    except ChessAIError as exc:
+        _fail(exc)
+    if as_json:
+        output.print_json(
+            {
+                "info": info.model_dump(mode="json"),
+                "health": health.model_dump(mode="json"),
+            }
+        )
+        return
+    output.print_engine_info(info, health)
+
+
+@board_app.command("status")
+def board_status() -> None:
+    """Show the last persisted browser board observation."""
+    settings = _settings()
+    stored = BoardStateStore(settings.data_dir / "board-state.json").load()
+    if stored is None:
+        output.console.print(
+            "[yellow]No board observation is stored.[/yellow] Run 'chess-ai board observe'."
+        )
+        return
+    output.print_board_observation(stored.observation)
+    confidence = confidence_for(stored.observation)
+    output.console.print(
+        f"Confidence level: [bold]{confidence.level.value}[/bold] "
+        f"({confidence.score:.2f}) analysis_ready={confidence.analysis_ready}"
+    )
+    if stored.reconciliation is not None:
+        output.print_reconciliation(stored.reconciliation)
+
+
+@board_app.command("fen")
+def board_fen() -> None:
+    """Print the last validated board FEN with completeness warnings."""
+    settings = _settings()
+    stored = BoardStateStore(settings.data_dir / "board-state.json").load()
+    if stored is None or not stored.observation.current_fen:
+        output.print_error("BOARD_NOT_AVAILABLE", "no stored board FEN; run board observe first")
+        raise typer.Exit(code=1)
+    output.console.print(stored.observation.current_fen)
+    if stored.observation.observation_completeness is not ObservationCompleteness.COMPLETE:
+        output.console.print(
+            "[yellow]WARNING:[/yellow] this FEN is "
+            f"{stored.observation.observation_completeness.value}; it is not a fully verified "
+            "game position for move execution."
+        )
+
+
+@board_app.command("validate")
+def board_validate(
+    fen: str = typer.Option(..., "--fen", help="FEN to validate."),
+    as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
+) -> None:
+    """Validate all FEN fields and detect illegal positions."""
+    settings = _settings()
+    validation = FenManager(settings.chess).validate(fen)
+    if as_json:
+        output.print_json(validation.model_dump(mode="json"))
+    else:
+        output.print_fen_validation(validation)
+    if not validation.valid:
+        raise typer.Exit(code=1)
+
+
+@board_app.command("observe")
+def board_observe() -> None:
+    """Read one board observation through the Phase 2 browser boundary."""
+    settings = _settings()
+    adapter = LocalFixtureChessAdapter(settings.chess)
+    connector = create_browser_connector(settings)
+
+    async def _observe() -> BoardObservation:
+        try:
+            await connector.connect()
+            snapshot = await connector.inspect()
+            if not adapter.supports(snapshot):
+                raise ObservationIncompleteError(
+                    "no chess page adapter supports this page",
+                    details={"title": snapshot.title, "url": snapshot.url},
+                )
+            return await adapter.observe(snapshot)
+        finally:
+            await connector.disconnect()
+
+    try:
+        observation = _run(_observe())
+    except ChessAIError as exc:
+        _fail(exc)
+    store = BoardStateStore(settings.data_dir / "board-state.json")
+    store.save(observation)
+    output.print_board_observation(observation)
+    confidence = confidence_for(observation)
+    output.console.print(
+        f"Confidence: [bold]{confidence.level.value}[/bold] "
+        f"analysis_ready={confidence.analysis_ready}"
+    )
+    if not observation.analysis_ready:
+        output.console.print(
+            "[yellow]Position is not fully verified; analysis is exploratory only.[/yellow]"
+        )
+
+
+@board_app.command("reconcile")
+def board_reconcile() -> None:
+    """Compare the stored position with a fresh browser observation."""
+    settings = _settings()
+    store = BoardStateStore(settings.data_dir / "board-state.json")
+    stored = store.load()
+    if stored is None or not stored.observation.current_fen:
+        output.print_error("BOARD_NOT_AVAILABLE", "run 'chess-ai board observe' first")
+        raise typer.Exit(code=1)
+    adapter = LocalFixtureChessAdapter(settings.chess)
+    connector = create_browser_connector(settings)
+
+    async def _observe() -> BoardObservation:
+        try:
+            await connector.connect()
+            snapshot = await connector.inspect()
+            if not adapter.supports(snapshot):
+                raise ObservationIncompleteError(
+                    "no chess page adapter supports this page",
+                    details={"title": snapshot.title, "url": snapshot.url},
+                )
+            return await adapter.observe(snapshot)
+        finally:
+            await connector.disconnect()
+
+    try:
+        current = _run(_observe())
+    except ChessAIError as exc:
+        _fail(exc)
+    board = FenManager(settings.chess).parse(stored.observation.current_fen)
+    result = reconcile(
+        board=board,
+        observed_pieces=current.piece_positions,
+        observed_side=current.side_to_move,
+        observed_fen=current.current_fen,
+        fen_manager=FenManager(settings.chess),
+        completeness=current.observation_completeness,
+    )
+    output.print_reconciliation(result)
+    store.save(current, result)
+    if result.resync_required:
+        output.console.print(
+            "[red]POSITION_DESYNC:[/red] do not analyze or execute. Run board observe "
+            "again after the page stabilizes."
+        )
+        raise typer.Exit(code=2)
+
+
+@app.command("analyze")
+def analyze(
+    fen: str | None = typer.Option(None, "--fen", help="FEN to analyze."),
+    pgn: str | None = typer.Option(None, "--pgn", help="PGN file to analyze."),
+    file: str | None = typer.Option(None, "--file", help="FEN or PGN file to analyze."),
+    time_limit: float | None = typer.Option(None, "--time", min=0.05, max=300),
+    depth: int | None = typer.Option(None, "--depth", min=1, max=100),
+    nodes: int | None = typer.Option(None, "--nodes", min=1),
+    multipv: int = typer.Option(1, "--multipv", min=1, max=3),
+) -> None:
+    """Analyze a FEN, PGN file, or auto-detected position file."""
+    settings = _settings()
+    sources = [value is not None for value in (fen, pgn, file)]
+    if sum(sources) != 1:
+        output.print_error("ARGUMENT_ERROR", "use exactly one of --fen, --pgn, or --file")
+        raise typer.Exit(code=2)
+
+    pgn_text: str | None = None
+    fen_text: str | None = fen
+    if pgn is not None:
+        pgn_text = _read_text_file(Path(pgn), settings.chess.max_pgn_chars)
+    if file is not None:
+        path = Path(file)
+        raw = _read_text_file(path, settings.chess.max_pgn_chars)
+        if path.suffix.lower() == ".pgn" or raw.lstrip().startswith("[Event "):
+            pgn_text = raw
+        else:
+            fen_text = raw.strip()
+
+    engine_settings = settings.engine.model_copy(update={"multipv": multipv})
+    engine = StockfishEngine(engine_settings)
+    limit = (
+        None
+        if time_limit is None and depth is None and nodes is None
+        else SearchLimit(time_s=time_limit, depth=depth, nodes=nodes)
+    )
+
+    async def _analyze() -> tuple[AnalysisBundle, EngineHealth]:
+        try:
+            if pgn_text is not None:
+                bundle = await engine.analysis.analyze_pgn(
+                    pgn_text,
+                    limit=limit,
+                    multipv=multipv,
+                )
+            else:
+                if fen_text is None:
+                    raise ObservationIncompleteError("no FEN or PGN source was provided")
+                bundle = await engine.analysis.analyze_fen(
+                    fen_text.strip(),
+                    limit=limit,
+                    multipv=multipv,
+                )
+            health = await engine.health()
+            return bundle, health
+        finally:
+            await engine.close()
+
+    try:
+        bundle, health = _run(_analyze())
+    except ChessAIError as exc:
+        _fail(exc)
+    output.print_analysis(bundle, health)
+
+
+def _read_text_file(path: Path, max_chars: int) -> str:
+    if not path.is_file():
+        output.print_error("FILE_NOT_FOUND", str(path))
+        raise typer.Exit(code=2)
+    if path.stat().st_size > max_chars * 4:
+        output.print_error("FILE_TOO_LARGE", f"{path} exceeds the configured input limit")
+        raise typer.Exit(code=2)
+    return path.read_text(encoding="utf-8", errors="strict")[:max_chars]
 
 
 @app.command("doctor")

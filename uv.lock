@@ -303,11 +303,12 @@ wheels = [
 
 [[package]]
 name = "nexus-chess-ai"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
+    { name = "python-chess" },
     { name = "rich" },
     { name = "typer" },
 ]
@@ -315,9 +316,6 @@ dependencies = [
 [package.dev-dependencies]
 browser = [
     { name = "playwright" },
-]
-chess = [
-    { name = "python-chess" },
 ]
 dev = [
     { name = "mypy" },
@@ -335,13 +333,13 @@ perception = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.10,<3" },
     { name = "pydantic-settings", specifier = ">=2.7,<3" },
+    { name = "python-chess", specifier = ">=1.999,<2" },
     { name = "rich", specifier = ">=13.9,<15" },
     { name = "typer", specifier = ">=0.15,<1" },
 ]
 
 [package.metadata.requires-dev]
 browser = [{ name = "playwright", specifier = ">=1.49,<2" }]
-chess = [{ name = "python-chess", specifier = ">=1.999,<2" }]
 dev = [
     { name = "mypy", specifier = ">=1.14,<2" },
     { name = "pytest", specifier = ">=8.3,<9" },

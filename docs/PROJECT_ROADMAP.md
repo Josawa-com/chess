@@ -1,6 +1,6 @@
 # NEXUS CHESS AI — Six-Phase Roadmap
 
-**Current status:** Phase 1 and Phase 2 complete. Phase 3 has **not** started.
+**Current status:** Phases 1–3 complete. Phase 4 has **not** started.
 
 Each phase has a hard exit gate. A later phase may not be used to hide a missing
 earlier result. Claims must be backed by source, tests, and recorded command
@@ -52,25 +52,33 @@ Exit gate met on Chrome 157.0.8103.81: CDP attach, tabs, page/DOM inspection,
 mutation events, observer shutdown, managed cleanup, and attached non-termination
 were executed. Details: `docs/PHASE_2_TEST_REPORT.md`.
 
-## Phase 3 — Chess Intelligence & Stockfish (not started)
+## Phase 3 — Chess Intelligence & Stockfish (complete)
 
 **Goal:** Convert an observed board into a validated chess position and analyze
 it locally.
 
-Planned work:
+Delivered:
 
-- define board observation and FEN pipeline;
-- use `python-chess` to validate positions and legal moves;
-- detect board orientation and last-move changes;
-- implement Stockfish UCI handshake, lifecycle, time/depth limits, and shutdown;
-- parse best move, evaluation, mate score, depth, and PV;
-- persist analysis snapshots with bounded retention;
-- tests with fixed FEN fixtures and a test double for the engine.
+- python-chess-backed FEN, SAN, UCI, PGN, move history, game status, castling,
+  en passant, promotion, repetition, clocks, and legal move validation;
+- persistent Stockfish UCI manager with start/ready/analyze/stop/restart,
+  cancellation, timeout, crash detection, and verified executable discovery;
+- real UCI option discovery and validated Threads/Hash/MultiPV/ShowWDL/Skill;
+- analysis results with White and side-to-move evaluation, mate scores, PV SAN,
+  MultiPV 1–3, nodes/NPS, depth/seldepth, and warnings;
+- threat annotations derived only from board state, engine score, and PV;
+- browser-to-chess BoardObservation adapter with explicit completeness and
+  confidence, history replay, reconciliation, and synthetic position-only mode;
+- local chess fixture for normal move, capture, check, checkmate, castling,
+  en passant, promotion, stalemate, draw, desync, and incomplete metadata;
+- CLI for engine locate/status/test/configure, board status/fen/validate/observe/
+  reconcile, and real FEN/PGN analysis.
 
-Exit gate: deterministic FEN validation and Stockfish analysis tests; no mouse
-execution.
+Exit gate met with real Stockfish 19 on Windows 11: UCI handshake, options,
+start position, mate, check, MultiPV, timeout recovery, engine reuse, and
+shutdown. Details: `docs/PHASE_3_TEST_REPORT.md`.
 
-## Phase 4 — Perception & Mouse Execution
+## Phase 4 — Perception & Mouse Execution (not started)
 
 **Goal:** Recognize the board from screenshots and deliver a move only after
 permission and guard checks.

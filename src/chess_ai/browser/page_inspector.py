@@ -63,7 +63,11 @@ _INSPECT_SCRIPT = r"""
   const safeAttrs = (el, prefix, max) => {
     const out = {};
     const entries = Array.from(el.attributes || []).filter((a) => a.name.startsWith(prefix));
-    for (const attr of entries.slice(0, max)) out[attr.name] = attr.value.slice(0, 160);
+    const chessKeys = /^data-(chess-fixture|current-fen|initial-fen|move-history|moves|side-to-move|orientation|square|piece)$/;
+    for (const attr of entries.slice(0, max)) {
+      const limit = chessKeys.test(attr.name) ? config.maxChessData : 160;
+      out[attr.name] = attr.value.slice(0, limit);
+    }
     return out;
   };
   const accessibleName = (el) => {
@@ -104,7 +108,9 @@ _INSPECT_SCRIPT = r"""
       text: txt(el.childElementCount === 0 ? (el.textContent || '') : (el.innerText || ''), MAX_TEXT),
     };
   };
-  const query = 'a,button,input,select,textarea,img,canvas,svg,table,dialog,nav,main,h1,h2,h3,[role],[contenteditable]';
+  const query = 'a,button,input,select,textarea,img,canvas,svg,table,dialog,nav,main,h1,h2,h3,' +
+    '[role],[contenteditable],[data-chess-fixture],[data-square],[data-piece],' +
+    '[data-side-to-move],[data-current-fen],[data-initial-fen],[data-move-history],[data-orientation]';
   const nodes = Array.from(document.querySelectorAll(query)).slice(0, MAX_ELEMENTS);
   const elements = nodes.map(summarize).filter(Boolean);
   const canvasNodes = Array.from(document.querySelectorAll('canvas')).slice(0, 20);
@@ -165,15 +171,17 @@ class PageInspector:
         tab_manager: TabManager,
         settings: BrowserSettings,
         *,
-        max_elements: int = 250,
+        max_elements: int = 300,
         max_text: int = 160,
-        max_attributes: int = 12,
+        max_attributes: int = 20,
+        max_chess_text: int = 5000,
     ) -> None:
         self._tabs = tab_manager
         self._settings = settings
         self._max_elements = max_elements
         self._max_text = max_text
         self._max_attributes = max_attributes
+        self._max_chess_text = max_chess_text
 
     async def inspect(self, tab_id: str | None = None) -> PageSnapshot:
         tab, page = await self._tabs.selected_page(tab_id)
@@ -188,11 +196,17 @@ class PageInspector:
                 "maxElements": self._max_elements,
                 "maxText": self._max_text,
                 "maxAttributes": self._max_attributes,
+                "maxChessData": self._max_chess_text,
             },
         )
         if not isinstance(raw, dict):
             raise BrowserNotRunningError("page inspection returned an invalid payload")
-        return build_page_snapshot(raw, tab_id=tab_id, max_text=self._max_text)
+        return build_page_snapshot(
+            raw,
+            tab_id=tab_id,
+            max_text=self._max_text,
+            max_chess_text=self._max_chess_text,
+        )
 
 
 def build_page_snapshot(
@@ -200,6 +214,7 @@ def build_page_snapshot(
     *,
     tab_id: str,
     max_text: int = 160,
+    max_chess_text: int = 5000,
 ) -> PageSnapshot:
     """Normalize raw JavaScript output. Pure and unit-testable."""
     meta_value = raw.get("meta")
@@ -258,7 +273,11 @@ def build_page_snapshot(
     for item in elements_raw:
         if not isinstance(item, Mapping):
             continue
-        data_attributes = _safe_mapping(item.get("data_attributes"), max_text=160)
+        data_attributes = _safe_mapping(
+            item.get("data_attributes"),
+            max_text=160,
+            max_chess_text=max_chess_text,
+        )
         aria_attributes = _safe_mapping(item.get("aria_attributes"), max_text=160)
         bounds = _bounds(item.get("bounds"))
         classes = tuple(
@@ -345,11 +364,30 @@ def _bounds(value: object) -> tuple[int, int, int, int] | None:
         return None
 
 
-def _safe_mapping(value: object, *, max_text: int) -> dict[str, str]:
+_CHESS_DATA_KEYS = {
+    "data-chess-fixture",
+    "data-current-fen",
+    "data-initial-fen",
+    "data-move-history",
+    "data-moves",
+    "data-side-to-move",
+    "data-orientation",
+    "data-square",
+    "data-piece",
+}
+
+
+def _safe_mapping(
+    value: object,
+    *,
+    max_text: int,
+    max_chess_text: int = 5000,
+) -> dict[str, str]:
     if not isinstance(value, Mapping):
         return {}
     result: dict[str, str] = {}
-    for key, item in list(value.items())[:12]:
+    for key, item in list(value.items())[:20]:
         name = sanitize_identifier(str(key), max_length=80)
-        result[name] = safe_attribute_value(name, str(item), max_length=max_text)
+        limit = max_chess_text if name in _CHESS_DATA_KEYS else max_text
+        result[name] = safe_attribute_value(name, str(item), max_length=limit)
     return result

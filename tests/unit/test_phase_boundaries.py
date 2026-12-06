@@ -13,6 +13,7 @@ from chess_ai.core.config import BrowserSettings, EngineSettings, Settings
 from chess_ai.engine.stockfish_engine import StockfishEngine
 from chess_ai.errors import (
     BrowserNotRunningError,
+    ChessAIError,
     FeatureNotAvailableError,
 )
 from chess_ai.execution.mouse_controller import WindowsMouseController
@@ -42,15 +43,19 @@ async def test_connect_without_running_chrome_is_explicit(tmp_path: Path) -> Non
     await connector.disconnect()
 
 
-async def test_engine_reports_not_configured_without_binary() -> None:
-    status = await StockfishEngine(EngineSettings()).status()
+async def test_engine_reports_not_configured_without_verified_binary(
+    tmp_path: Path,
+) -> None:
+    settings = EngineSettings(stockfish_path=tmp_path / "missing-stockfish.exe")
+    status = await StockfishEngine(settings).status()
     assert status.state is ComponentState.NOT_CONFIGURED
     assert status.phase == 3
 
 
-async def test_engine_analyze_is_explicitly_unavailable() -> None:
-    engine = StockfishEngine(EngineSettings())
-    with pytest.raises(FeatureNotAvailableError):
+async def test_engine_analyze_fails_without_verified_binary(tmp_path: Path) -> None:
+    settings = EngineSettings(stockfish_path=tmp_path / "missing-stockfish.exe")
+    engine = StockfishEngine(settings)
+    with pytest.raises(ChessAIError):
         await engine.analyze("8/8/8/8/8/8/8/K6k w - - 0 1")
     await engine.close()
 

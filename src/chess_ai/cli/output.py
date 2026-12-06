@@ -6,15 +6,27 @@ import json
 from typing import Any
 
 from rich.console import Console
+from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
 from chess_ai.browser.browser_models import (
     BrowserLaunchOutcome,
     BrowserStatusView,
     BrowserStopOutcome,
 )
+from chess_ai.chess.board_observation import BoardObservation
+from chess_ai.chess.fen_manager import FenValidation
+from chess_ai.chess.observation_reconciler import ReconciliationResult
 from chess_ai.contracts import BrowserTab, ComponentStatus, PageSnapshot
 from chess_ai.core.orchestrator import HealthReport, HealthStatus
+from chess_ai.engine.analysis_formatter import (
+    format_evaluation,
+    format_pv,
+    format_threats,
+)
+from chess_ai.engine.analysis_models import AnalysisBundle
+from chess_ai.engine.engine_models import EngineHealth, EngineInfo, EngineOptionSpec
 from chess_ai.safety.emergency_stop import EmergencyStopStatus
 
 console = Console()
@@ -200,6 +212,212 @@ def print_stop_outcome(outcome: BrowserStopOutcome) -> None:
     table.add_row("Stopped", "yes" if outcome.stopped else "no")
     table.add_row("PID", str(outcome.pid) if outcome.pid else "-")
     table.add_row("Reason", outcome.reason)
+    console.print(table)
+
+
+def print_engine_location(
+    *,
+    path: str,
+    source: str,
+    sha256: str,
+    pe_header: bool,
+    verified_checksum: bool,
+) -> None:
+    table = Table(title="Stockfish location")
+    table.add_column("Field", style="bold cyan", no_wrap=True)
+    table.add_column("Value", overflow="fold")
+    table.add_row("Path", path)
+    table.add_row("Source", source)
+    table.add_row("SHA-256", sha256)
+    table.add_row("PE header", "yes" if pe_header else "no")
+    table.add_row(
+        "Checksum verified",
+        "yes" if verified_checksum else "no (set CHESS_AI_ENGINE__EXPECTED_SHA256)",
+    )
+    console.print(table)
+
+
+def print_engine_info(info: EngineInfo, health: EngineHealth | None = None) -> None:
+    table = Table(title="Stockfish engine")
+    table.add_column("Field", style="bold cyan", no_wrap=True)
+    table.add_column("Value")
+    table.add_row("Name", info.name)
+    table.add_row("Author", info.author)
+    table.add_row("State", health.state.value.upper() if health else "READY")
+    table.add_row("PID", str(info.pid) if info.pid else "-")
+    table.add_row("Path", str(info.path))
+    table.add_row("Source", info.source)
+    table.add_row("SHA-256", info.sha256)
+    table.add_row("Threads", str(info.threads))
+    table.add_row("Hash", f"{info.hash_mb} MB")
+    table.add_row("MultiPV", str(info.multipv))
+    table.add_row("Show WDL", str(info.show_wdl))
+    table.add_row("Options", str(len(info.options)))
+    if info.warnings:
+        table.add_row("Warnings", "; ".join(info.warnings))
+    console.print(table)
+
+
+def print_engine_options(options: tuple[EngineOptionSpec, ...]) -> None:
+    table = Table(title="UCI options advertised by engine")
+    table.add_column("Name", style="bold")
+    table.add_column("Type")
+    table.add_column("Default")
+    table.add_column("Min")
+    table.add_column("Max")
+    for option in options:
+        table.add_row(
+            option.name,
+            option.type,
+            str(option.default),
+            str(option.min) if option.min is not None else "-",
+            str(option.max) if option.max is not None else "-",
+        )
+    console.print(table)
+
+
+def print_analysis(bundle: AnalysisBundle, health: EngineHealth | None = None) -> None:
+    result = bundle.result
+    engine_table = Table(title="Analysis engine")
+    engine_table.add_column("Field", style="bold cyan", no_wrap=True)
+    engine_table.add_column("Value")
+    engine_table.add_row("Name", result.engine_name)
+    engine_table.add_row("Status", health.state.value.upper() if health else "READY")
+    engine_table.add_row("Mode", "LOCAL UCI")
+    engine_table.add_row(
+        "Threads / Hash",
+        f"{health.threads if health else '?'} / {health.hash_mb if health else '?'} MB",
+    )
+    engine_table.add_row("MultiPV", str(len(result.multipv_lines) or 1))
+
+    position_table = Table(title="Position")
+    position_table.add_column("Field", style="bold cyan", no_wrap=True)
+    position_table.add_column("Value", overflow="fold")
+    position_table.add_row("Side to move", result.side_to_move.upper())
+    position_table.add_row("Position", "VALID")
+    position_table.add_row("FEN", result.position_fen)
+    position_table.add_row("Check", "YES" if result.check else "NO")
+    position_table.add_row("Legal moves", str(result.legal_moves))
+    position_table.add_row(
+        "Material",
+        f"{result.material_balance_cp / 100:+.2f} (White perspective)",
+    )
+
+    analysis_table = Table(title="Analysis")
+    analysis_table.add_column("Field", style="bold cyan", no_wrap=True)
+    analysis_table.add_column("Value", overflow="fold")
+    analysis_table.add_row("Evaluation", format_evaluation(result))
+    analysis_table.add_row("Best move", result.best_move_san or "n/a")
+    analysis_table.add_row("UCI", result.best_move_uci or "n/a")
+    analysis_table.add_row("Depth", str(result.depth or "-"))
+    analysis_table.add_row("Seldepth", str(result.selective_depth or "-"))
+    analysis_table.add_row("Nodes", str(result.nodes or "-"))
+    analysis_table.add_row("NPS", str(result.nodes_per_second or "-"))
+    analysis_table.add_row("Time", f"{result.elapsed_seconds:.3f} s")
+
+    lines_table = Table(title="Alternative lines")
+    lines_table.add_column("Rank", width=5, justify="right")
+    lines_table.add_column("Move", no_wrap=True)
+    lines_table.add_column("Eval", no_wrap=True)
+    lines_table.add_column("PV", overflow="fold")
+    for line in result.multipv_lines:
+        lines_table.add_row(
+            str(line.rank),
+            line.move_san or line.move_uci,
+            line.evaluation,
+            " ".join(line.principal_variation[:10]),
+        )
+
+    console.print(engine_table)
+    console.print(position_table)
+    console.print(analysis_table)
+    console.print(
+        Panel(
+            Text(format_pv(result) or "(no principal variation)"),
+            title="Principal variation",
+            border_style="cyan",
+        )
+    )
+    console.print(lines_table)
+    if bundle.threats.threats:
+        console.print(
+            Panel(
+                Text("\n".join(format_threats(bundle.threats))),
+                title="Threat annotations",
+                border_style="yellow",
+            )
+        )
+    else:
+        console.print(f"[dim]{bundle.threats.summary}[/dim]")
+    if result.warnings:
+        console.print(f"[yellow]Warnings:[/yellow] {', '.join(result.warnings)}")
+
+
+def print_board_observation(observation: BoardObservation) -> None:
+    table = Table(title="Browser board observation")
+    table.add_column("Field", style="bold cyan", no_wrap=True)
+    table.add_column("Value", overflow="fold")
+    table.add_row("Tab", observation.source_tab_id)
+    table.add_row("URL", observation.source_url)
+    table.add_row("Squares", str(observation.board_elements))
+    table.add_row("Pieces", str(len(observation.piece_positions)))
+    table.add_row("Side to move", observation.side_to_move or "unknown")
+    table.add_row("Orientation", observation.board_orientation or "unknown")
+    table.add_row("Completeness", observation.observation_completeness.value)
+    table.add_row("Confidence", f"{observation.observation_confidence:.2f}")
+    table.add_row("Current FEN", observation.current_fen or "-")
+    table.add_row("Initial FEN", observation.initial_position or "-")
+    table.add_row("History", ", ".join(observation.move_history) or "-")
+    table.add_row("Analysis ready", "yes" if observation.analysis_ready else "no")
+    if observation.warnings:
+        table.add_row("Warnings", "; ".join(observation.warnings))
+    console.print(table)
+
+
+def print_reconciliation(result: ReconciliationResult) -> None:
+    table = Table(title="Position reconciliation")
+    table.add_column("Field", style="bold cyan", no_wrap=True)
+    table.add_column("Value", overflow="fold")
+    table.add_row("Status", result.status.value)
+    table.add_row("Matches", "yes" if result.matches else "no")
+    table.add_row("Expected FEN", result.expected_fen or "-")
+    table.add_row("Observed FEN", result.observed_fen or "-")
+    table.add_row("Piece mismatches", str(len(result.piece_mismatches)))
+    table.add_row("Side mismatch", "yes" if result.side_to_move_mismatch else "no")
+    if result.piece_mismatches:
+        table.add_row(
+            "Mismatch detail",
+            ", ".join(
+                f"{item.square}: {item.expected or '-'} != {item.observed or '-'}"
+                for item in result.piece_mismatches[:12]
+            ),
+        )
+    table.add_row("Resync required", "yes" if result.resync_required else "no")
+    console.print(table)
+
+
+def print_fen_validation(validation: FenValidation) -> None:
+    table = Table(title="FEN validation")
+    table.add_column("Field", style="bold cyan", no_wrap=True)
+    table.add_column("Value", overflow="fold")
+    table.add_row("Valid", "yes" if validation.valid else "no")
+    table.add_row("Input", validation.fen)
+    table.add_row("Normalized", validation.normalized or "-")
+    table.add_row("Error", validation.error or "-")
+    table.add_row("Side to move", validation.side_to_move or "-")
+    table.add_row("Castling", validation.castling or "-")
+    table.add_row("En passant", validation.en_passant or "-")
+    table.add_row(
+        "Halfmove clock",
+        str(validation.halfmove_clock) if validation.halfmove_clock is not None else "-",
+    )
+    table.add_row(
+        "Fullmove number",
+        str(validation.fullmove_number) if validation.fullmove_number is not None else "-",
+    )
+    table.add_row("Pieces", str(validation.piece_count))
+    if validation.warnings:
+        table.add_row("Warnings", ", ".join(validation.warnings))
     console.print(table)
 
 

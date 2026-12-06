@@ -109,3 +109,69 @@ class ObserverError(ChessAIError):
     """The DOM observer could not start or continue safely."""
 
     code = "observer_error"
+
+
+class StockfishNotFoundError(ChessAIError):
+    """No verified Stockfish executable could be found."""
+
+    code = "stockfish_not_found"
+
+
+class EngineStartupError(ChessAIError):
+    """The UCI engine could not start or complete its handshake."""
+
+    code = "engine_startup_error"
+
+
+class EngineNotReadyError(ChessAIError):
+    """An analysis was requested before the engine became ready."""
+
+    code = "engine_not_ready"
+
+
+class EngineTimeoutError(ChessAIError):
+    """An engine operation exceeded its configured timeout."""
+
+    code = "engine_timeout"
+
+
+class EngineCrashError(ChessAIError):
+    """The engine process exited unexpectedly."""
+
+    code = "engine_crash"
+
+
+class EngineConfigurationError(ChessAIError):
+    """A requested UCI option is unsupported or outside its bounds."""
+
+    code = "engine_configuration_error"
+
+
+class InvalidFenError(ChessAIError):
+    """FEN parsing, validation, or normalization failed."""
+
+    code = "invalid_fen"
+
+
+class InvalidPgnError(ChessAIError):
+    """PGN parsing or replay failed."""
+
+    code = "invalid_pgn"
+
+
+class IllegalMoveError(ChessAIError):
+    """A SAN/UCI move is illegal in the current position."""
+
+    code = "illegal_move"
+
+
+class PositionDesyncError(ChessAIError):
+    """Observed board content does not match replayed position state."""
+
+    code = "position_desync"
+
+
+class ObservationIncompleteError(ChessAIError):
+    """A position is not complete enough for safe analysis."""
+
+    code = "observation_incomplete"
