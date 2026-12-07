@@ -48,8 +48,11 @@ def test_player_white_is_at_top_and_bot_replies() -> None:
     assert state["player_turn"] is True
 
     state = game.apply_move("e2", "e4")
-    assert len(state["history"]) == 2
+    assert len(state["history"]) == 1
     assert state["history"][0] == "e4"
+    assert state["player_turn"] is False
+    state = game.bot_move()
+    assert len(state["history"]) == 2
     assert state["player_turn"] is True
     assert state["engine"]["name"] == "FakeBot"
 
@@ -61,6 +64,8 @@ def test_player_black_is_at_top_and_bot_moves_first() -> None:
     assert [cell["square"] for cell in top[:3]] == ["h8", "g8", "f8"]
     assert all(str(cell["piece"]).startswith("b") for cell in top)
     assert state["bot_color"] == "white"
+    assert len(state["history"]) == 0
+    state = game.bot_move()
     assert len(state["history"]) == 1
     assert state["player_turn"] is True
 
@@ -133,12 +138,18 @@ def test_trainer_server_serves_ui_and_loopback_api() -> None:
         assert status == 200
         assert state["player_color"] == "black"
         assert state["bot_color"] == "white"
-        assert len(state["history"]) == 1
+        assert len(state["history"]) == 0
+        status, body, _ = _request(server.base_url + "/api/bot", data={})
+        assert status == 200, body
+        assert len(json.loads(body)["history"]) == 1
 
         status, body, _ = _request(
             server.base_url + "/api/move",
             data={"from": "e7", "to": "e5"},
         )
+        assert status == 200, body
+        assert len(json.loads(body)["history"]) == 2
+        status, body, _ = _request(server.base_url + "/api/bot", data={})
         assert status == 200, body
         assert len(json.loads(body)["history"]) == 3
 

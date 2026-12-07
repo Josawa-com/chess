@@ -51,6 +51,8 @@ def test_real_stockfish_replies_to_white_player(tmp_path: Path) -> None:
             server.base_url + "/api/move",
             {"from": "e2", "to": "e4"},
         )
+        assert len(state["history"]) == 1
+        state = _post(server.base_url + "/api/bot", {})
         assert len(state["history"]) == 2
         assert state["engine"]["name"].startswith("Stockfish")
         assert state["engine"]["move"]
@@ -71,6 +73,8 @@ def test_real_stockfish_moves_first_when_player_is_black(tmp_path: Path) -> None
         state = _post(server.base_url + "/api/start", {"color": "black"})
         assert state["player_color"] == "black"
         assert state["bot_color"] == "white"
+        assert len(state["history"]) == 0
+        state = _post(server.base_url + "/api/bot", {})
         assert len(state["history"]) == 1
         assert state["player_turn"] is True
         top = state["rows"][0]

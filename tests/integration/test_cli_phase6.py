@@ -52,7 +52,7 @@ def test_diagnostics_is_privacy_safe() -> None:
     result = runner.invoke(app, ["diagnostics"])
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
-    assert payload["version"] == "1.1.0"
+    assert payload["version"] == "1.1.1"
     assert payload["phase"] == 6
     assert payload["database"]["ok"] is True
     text = result.output.lower()

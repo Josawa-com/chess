@@ -1,6 +1,6 @@
 # Latihan Catur vs Bot (Local Trainer)
 
-Fitur 1.1.0: papan latihan lokal di browser melawan Stockfish 19 pada kekuatan
+Fitur 1.1.1: papan latihan lokal di browser melawan Stockfish 19 pada kekuatan
 maksimum.
 
 ## Cara menjalankan
@@ -36,11 +36,18 @@ digital pada umumnya.
 
 - Pilih warna (putih/hitam) sebelum/saat bermain.
 - Klik bidak lalu kotak tujuan; promosi memakai dropdown (Ratu/Benteng/Uskup/Kuda).
+- Papan selalu persegi (8x8) dan tidak berubah bentuk saat bidak memenuhi kotak.
+- Layout penuh layar tanpa scroll; panel samping punya scroll internal bila perlu.
+- Label koordinat a-h dan 1-8 di keempat sisi papan dengan warna kontras.
+- Langkah Anda langsung tampil dan dianimasikan sebelum bot mulai berpikir.
+- Riwayat terpisah untuk langkah Anda dan langkah bot.
+- Kotak asal langkah bot diberi sorotan hijau; kotak asal langkah Anda diberi
+  sorotan kuning, dan kotak tujuan langkah terakhir diberi sorotan biru.
 - Bot Stockfish 19: Threads otomatis (maks 8), Hash 512 MB, Skill Level 20,
   time limit default 3 s dan depth 24.
 - Undo (membatalkan langkah Anda + balasan bot).
 - Menyerah dan Game Baru.
-- Riwayat langkah dan info engine (evaluasi, depth, waktu).
+- Info engine (evaluasi, depth, waktu).
 - Tombol "Coba Bot Lagi" bila engine gagal.
 - Semua lokal: tidak ada koneksi ke chess.com atau situs kompetitif.
 

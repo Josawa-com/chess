@@ -33,7 +33,10 @@ class TrainerGame:
         self._board = chess.Board()
         self._player_color: PlayerColor = player_color
         self._history: list[str] = []
-        self._last_move: dict[str, str | None] | None = None
+        self._player_history: list[str] = []
+        self._bot_history: list[str] = []
+        self._move_owners: list[str] = []
+        self._last_move: dict[str, object] | None = None
         self._engine_info: dict[str, object] | None = None
         self._message = ""
         self._engine_error = ""
@@ -48,13 +51,14 @@ class TrainerGame:
             self._player_color = color
             self._board = chess.Board()
             self._history = []
+            self._player_history = []
+            self._bot_history = []
+            self._move_owners = []
             self._last_move = None
             self._engine_info = None
             self._message = f"Anda bermain {color}. Anda di atas, bot di bawah."
             self._engine_error = ""
             self._resigned = False
-            if self._bot_turn():
-                self._bot_move_locked()
             return self.state()
 
     def state(self) -> dict[str, object]:
@@ -78,6 +82,8 @@ class TrainerGame:
                 ),
                 "termination": "resigned" if self._resigned else status.termination,
                 "history": list(self._history),
+                "player_history": list(self._player_history),
+                "bot_history": list(self._bot_history),
                 "last_move": self._last_move,
                 "legal": self._legal_moves()
                 if player_turn and not game_over
@@ -107,23 +113,27 @@ class TrainerGame:
             san = self._board.san(move)
             self._board.push(move)
             self._history.append(san)
+            self._player_history.append(san)
+            self._move_owners.append("player")
             self._last_move = {
                 "from": source,
                 "to": destination,
                 "promotion": promotion,
                 "san": san,
+                "by": "player",
             }
             self._message = f"Anda: {san}"
             self._engine_error = ""
-            if not self._board.is_game_over(claim_draw=True) and self._bot_turn():
-                self._bot_move_locked()
             return self.state()
 
-    def retry_bot(self) -> dict[str, object]:
+    def bot_move(self) -> dict[str, object]:
         with self._lock:
             if self._bot_turn() and not self._board.is_game_over(claim_draw=True):
                 self._bot_move_locked()
             return self.state()
+
+    def retry_bot(self) -> dict[str, object]:
+        return self.bot_move()
 
     def undo(self) -> dict[str, object]:
         with self._lock:
@@ -133,18 +143,27 @@ class TrainerGame:
             removed = 0
             while self._history and removed < 2:
                 self._board.pop()
-                self._history.pop()
+                removed_san = self._history.pop()
+                owner = self._move_owners.pop() if self._move_owners else "player"
+                if owner == "bot":
+                    if self._bot_history:
+                        self._bot_history.pop()
+                elif self._player_history:
+                    self._player_history.pop()
+                del removed_san
                 removed += 1
                 if self._player_turn():
                     break
             if not self._player_turn():
                 self._board = chess.Board()
                 self._history = []
+                self._player_history = []
+                self._bot_history = []
+                self._move_owners = []
                 self._last_move = None
                 self._engine_info = None
                 self._message = "Posisi dikembalikan ke awal."
-                if self._player_color == "black" and not self._board.is_game_over():
-                    self._bot_move_locked()
+                self._resigned = False
                 return self.state()
             self._last_move = _last_move_from_board(self._board)
             self._engine_info = None
@@ -193,6 +212,8 @@ class TrainerGame:
             san = self._board.san(move)
             self._board.push(move)
             self._history.append(san)
+            self._bot_history.append(san)
+            self._move_owners.append("bot")
             self._last_move = {
                 "from": chess.square_name(move.from_square),
                 "to": chess.square_name(move.to_square),
@@ -200,6 +221,7 @@ class TrainerGame:
                 if move.promotion
                 else None,
                 "san": san,
+                "by": "bot",
             }
             self._engine_info = {
                 "name": self._bot.label,
@@ -286,7 +308,7 @@ def _status_label(status: object) -> str:
     return "normal"
 
 
-def _last_move_from_board(board: chess.Board) -> dict[str, str | None] | None:
+def _last_move_from_board(board: chess.Board) -> dict[str, object] | None:
     if not board.move_stack:
         return None
     move = board.peek()
@@ -295,4 +317,5 @@ def _last_move_from_board(board: chess.Board) -> dict[str, str | None] | None:
         "to": chess.square_name(move.to_square),
         "promotion": chess.piece_symbol(move.promotion) if move.promotion else None,
         "san": "",
+        "by": "unknown",
     }

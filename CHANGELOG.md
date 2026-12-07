@@ -1,6 +1,27 @@
 # Changelog
 
-## 1.1.0 ? 2026-12-07
+## 1.1.1 — 2026-12-07
+
+Trainer UI/UX fixes.
+
+### Fixed
+
+- Board squares no longer deform when pieces occupy a row; the 8x8 grid now
+  keeps a strict 1:1 aspect ratio.
+- Player move is rendered and animated immediately; the bot reply now runs in a
+  separate request instead of appearing after a delay with the player move.
+- Layout is fullscreen with no page scroll; the side panel scrolls internally.
+- Added file/rank coordinate labels (a-h, 1-8) around all four board edges.
+- Added separate history sections for player and bot moves.
+- Bot origin square is highlighted green; player origin yellow; last target blue.
+
+### Changed
+
+- Version to 1.1.1.
+- Trainer API split into `/api/move` (player move only) and `/api/bot`
+  (bot reply).
+
+## 1.1.0 — 2026-12-07
 
 Local browser training board.
 

@@ -110,6 +110,8 @@ class TrainerServer:
                             str(payload.get("to") or ""),
                             str(payload.get("promotion") or "") or None,
                         )
+                    elif path == "/api/bot":
+                        state = game.bot_move()
                     elif path == "/api/undo":
                         state = game.undo()
                     elif path == "/api/retry":

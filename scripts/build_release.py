@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "pyinstaller"
 RELEASE_ROOT = ROOT / "release" / "NEXUS-CHESS-AI"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 PACKAGE_NAME = f"NEXUS-CHESS-AI-{VERSION}"
 
 
@@ -128,7 +128,7 @@ def assemble(executable: Path) -> None:
         "built_at": datetime.now(UTC).isoformat(),
         "python": sys.version,
         "platform": sys.platform,
-        "executable": "portable/NEXUS-CHESS-AI-1.0.0/chess-ai.exe",
+        "executable": f"portable/{PACKAGE_NAME}/chess-ai.exe",
         "executable_sha256": sha256(executable),
         "uv_lock_sha256": sha256(ROOT / "uv.lock"),
         "stockfish_bundled": False,
