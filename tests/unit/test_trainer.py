@@ -43,7 +43,7 @@ def test_player_white_is_at_top_and_bot_replies() -> None:
     game = _game("white")
     state = game.start("white")
     top = state["rows"][0]
-    assert [cell["square"] for cell in top[:3]] == ["a1", "b1", "c1"]
+    assert [cell["square"] for cell in top[:3]] == ["h1", "g1", "f1"]
     assert all(str(cell["piece"]).startswith("w") for cell in top)
     assert state["player_turn"] is True
 
@@ -61,7 +61,7 @@ def test_player_black_is_at_top_and_bot_moves_first() -> None:
     game = _game("black")
     state = game.start("black")
     top = state["rows"][0]
-    assert [cell["square"] for cell in top[:3]] == ["h8", "g8", "f8"]
+    assert [cell["square"] for cell in top[:3]] == ["a8", "b8", "c8"]
     assert all(str(cell["piece"]).startswith("b") for cell in top)
     assert state["bot_color"] == "white"
     assert len(state["history"]) == 0

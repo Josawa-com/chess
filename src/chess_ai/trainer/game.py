@@ -259,12 +259,15 @@ class TrainerGame:
     def _rows(self) -> list[list[dict[str, object]]]:
         rows: list[list[dict[str, object]]] = []
         for row in range(8):
+            # Rotate the player's normal bottom view by 180 degrees so their pieces
+            # sit at the top while their own left/right perspective is preserved.
+            # White sees files h..a; Black sees files a..h.
             if self._player_color == "white":
                 rank = row + 1
-                files = [chr(ord("a") + index) for index in range(8)]
+                files = [chr(ord("a") + index) for index in range(7, -1, -1)]
             else:
                 rank = 8 - row
-                files = [chr(ord("a") + index) for index in range(7, -1, -1)]
+                files = [chr(ord("a") + index) for index in range(8)]
             cells: list[dict[str, object]] = []
             for file_name in files:
                 square = f"{file_name}{rank}"

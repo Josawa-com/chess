@@ -42,7 +42,7 @@ def test_help_lists_phase_one_commands() -> None:
 def test_version_option() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "1.1.1" in result.output
+    assert "1.1.2" in result.output
 
 
 def test_info_is_honest() -> None:

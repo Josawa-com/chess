@@ -2,7 +2,7 @@
 
 **Local Chess Intelligence & Browser Observation System** for Windows 11.
 
-NEXUS CHESS AI 1.1.1 is the Phase 6 hardening release plus a local browser
+NEXUS CHESS AI 1.1.2 is the Phase 6 hardening release plus a local browser
 training board (`chess-ai trainer`).
 It composes the Phase 1-5 stack into a bounded autonomous game session:
 event-driven observation, stable-position confirmation, reconciliation, persistent
@@ -12,7 +12,7 @@ Execution remains limited to explicitly authorized loopback fixtures/sandboxes;
 remote targets are observe-only. It does not play autonomously on competitive
 human matches.
 
-> **Current status: Phase 6 complete - 1.1.1 RELEASE CANDIDATE.**
+> **Current status: Phase 6 complete - 1.1.2 RELEASE CANDIDATE.**
 > The portable Windows CLI and per-user installer script work. The executable is
 > unsigned; a clean Windows VM and 30-minute soak were not available. See
 > [`docs/PHASE_6_TEST_REPORT.md`](docs/PHASE_6_TEST_REPORT.md) and
@@ -157,7 +157,7 @@ uv run chess-ai session emergency-stop
 uv run chess-ai session report
 ```
 
-### Local training board (1.1.1)
+### Local training board (1.1.2)
 
 ```powershell
 chess-ai trainer

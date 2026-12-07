@@ -91,7 +91,7 @@ async def test_trainer_ui_layout_coordinates_and_bot_highlight() -> None:
                 "() => Array.from(document.querySelectorAll('#ranks-left span'))"
                 ".map(el => el.textContent).join('')"
             )
-            assert top_files == "abcdefgh"
+            assert top_files == "hgfedcba"
             assert left_ranks == "12345678"
             coord_color = await page.evaluate(
                 "() => getComputedStyle(document.querySelector('#files-top span')).color"

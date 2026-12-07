@@ -1,6 +1,6 @@
 # Latihan Catur vs Bot (Local Trainer)
 
-Fitur 1.1.1: papan latihan lokal di browser melawan Stockfish 19 pada kekuatan
+Fitur 1.1.2: papan latihan lokal di browser melawan Stockfish 19 pada kekuatan
 maksimum.
 
 ## Cara menjalankan
@@ -26,11 +26,14 @@ Hentikan dengan `Ctrl+C`.
 
 ## Orientasi papan
 
-Anda **selalu di atas**, bot **selalu di bawah**. Ini kebalikan dari papan catur
-digital pada umumnya.
+Anda **selalu di atas**, bot **selalu di bawah**. Papan adalah tampilan normal
+Anda yang diputar 180°, sehingga perspektif kiri/kanan Anda tetap benar.
 
-- Jika Anda memilih putih: baris putih di atas.
-- Jika Anda memilih hitam: baris hitam di atas; bot putih bergerak lebih dulu.
+- Jika Anda memilih putih: baris putih di atas, file terbaca `h-a` dari kiri.
+- Jika Anda memilih hitam: baris hitam di atas, file terbaca `a-h` dari kiri;
+  bot putih bergerak lebih dulu.
+- Ratu dan raja tidak tertukar: ratu berada di sisi yang sama seperti papan asli
+  dari sudut pandang Anda.
 
 ## Fitur
 

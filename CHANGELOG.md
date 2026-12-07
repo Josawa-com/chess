@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.2 — 2026-12-07
+
+Trainer board orientation fix.
+
+### Fixed
+
+- The board is now the player's normal bottom view rotated 180 degrees, instead
+  of a vertical mirror. The player's own left/right perspective is preserved, so
+  the king/queen and white/black sides no longer look swapped.
+- Coordinate labels follow that orientation: White reads files h-a, Black reads
+  a-h.
+
+### Changed
+
+- Version to 1.1.2.
+
 ## 1.1.1 — 2026-12-07
 
 Trainer UI/UX fixes.

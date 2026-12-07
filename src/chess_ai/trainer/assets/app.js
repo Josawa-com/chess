@@ -75,9 +75,11 @@ function showError(message) {
 
 function renderCoordinates() {
   if (!state) return;
+  // The board is the player's normal view rotated 180 degrees, so the file
+  // order depends on the player's color.
   const files = state.player_color === "white"
-    ? ["a", "b", "c", "d", "e", "f", "g", "h"]
-    : ["h", "g", "f", "e", "d", "c", "b", "a"];
+    ? ["h", "g", "f", "e", "d", "c", "b", "a"]
+    : ["a", "b", "c", "d", "e", "f", "g", "h"];
   const ranks = state.player_color === "white"
     ? [1, 2, 3, 4, 5, 6, 7, 8]
     : [8, 7, 6, 5, 4, 3, 2, 1];
