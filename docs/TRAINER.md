@@ -1,6 +1,6 @@
 # Latihan Catur vs Bot (Local Trainer)
 
-Fitur 1.1.3: papan latihan lokal di browser melawan Stockfish 19 pada kekuatan
+Fitur 1.1.4: papan latihan lokal di browser melawan Stockfish 19 pada kekuatan
 maksimum.
 
 ## Cara menjalankan
@@ -23,6 +23,40 @@ http://127.0.0.1:8766/
 ```
 
 Hentikan dengan `Ctrl+C`.
+
+## Ubuntu / Linux
+
+File `.exe` Windows tidak bisa dipakai di Linux. Jalankan trainer dari source:
+
+```bash
+sudo apt update && sudo apt install -y stockfish
+cd /path/ke/aicatur
+export CHESS_AI_ENGINE__STOCKFISH_PATH=/usr/games/stockfish
+./scripts/trainer-linux.sh --no-open --port 8766 --lan
+```
+
+Atau tanpa script:
+
+```bash
+sudo apt install -y stockfish
+cd /path/ke/aicatur
+PYTHONPATH=src uv run --no-project \
+  --with python-chess --with pydantic --with pydantic-settings \
+  python -m chess_ai.trainer --no-open --port 8766 --lan
+```
+
+Jika tidak memakai `uv`:
+
+```bash
+python3 -m venv .venv-trainer
+. .venv-trainer/bin/activate
+pip install python-chess pydantic pydantic-settings
+export CHESS_AI_ENGINE__STOCKFISH_PATH=/usr/games/stockfish
+PYTHONPATH=src python -m chess_ai.trainer --no-open --port 8766 --lan
+```
+
+Token LAN di Linux disimpan di `~/.local/share/NexusChessAI/trainer-token.txt`.
+Jika memakai `ufw`, izinkan port-nya: `sudo ufw allow 8766/tcp`.
 
 ## Akses dari HP lewat Wi-Fi
 

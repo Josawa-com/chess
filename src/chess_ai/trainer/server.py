@@ -56,6 +56,22 @@ def lan_urls(port: int, token: str | None = None) -> list[str]:
     return [f"http://{ip}:{port}/{suffix}" for ip in lan_ipv4_addresses()]
 
 
+def resolve_lan_token(settings: Settings, override: str = "") -> str:
+    """Return a stable LAN access token stored in the per-user data directory."""
+    override = override.strip()
+    if override:
+        return override
+    path = settings.data_dir / "trainer-token.txt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_file():
+        token = path.read_text(encoding="utf-8").strip()
+        if token:
+            return token
+    token = secrets.token_urlsafe(12)
+    path.write_text(token + "\n", encoding="utf-8")
+    return token
+
+
 class TrainerServer:
     def __init__(
         self,

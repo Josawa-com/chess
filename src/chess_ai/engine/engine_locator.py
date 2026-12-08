@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
+import sys
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -12,9 +13,25 @@ from chess_ai.core.config import EngineSettings
 from chess_ai.engine.engine_models import EngineInstallation
 from chess_ai.errors import EngineConfigurationError, StockfishNotFoundError
 
+_ELF_MAGIC = b"\x7fELF"
+_MACHO_MAGICS = {
+    b"\xcf\xfa\xed\xfe",
+    b"\xce\xfa\xed\xfe",
+    b"\xca\xfe\xba\xbe",
+}
+
+
+def _platform_kind() -> str:
+    """Classify the host platform without depending on mutable ``os.name``."""
+    if sys.platform.startswith("win"):
+        return "windows"
+    if sys.platform == "darwin":
+        return "darwin"
+    return "posix"
+
 
 class EngineLocator:
-    """Find a PE executable without running it."""
+    """Find and validate a Stockfish executable for the current platform."""
 
     def __init__(
         self,
@@ -60,7 +77,8 @@ class EngineLocator:
             details={
                 "checked": "; ".join(checked[:20]),
                 "hint": (
-                    "place stockfish.exe in engines/stockfish/ or set "
+                    "place stockfish (stockfish.exe on Windows) in "
+                    "engines/stockfish/ or set "
                     "CHESS_AI_ENGINE__STOCKFISH_PATH"
                 ),
             },
@@ -68,22 +86,32 @@ class EngineLocator:
 
     def _validate(self, path: Path, source: str) -> EngineInstallation:
         resolved = path.resolve()
-        if os.name == "nt" and resolved.suffix.lower() != ".exe":
+        kind = _platform_kind()
+        if kind == "windows" and resolved.suffix.lower() != ".exe":
             raise StockfishNotFoundError(
                 "Stockfish executable must use the .exe extension on Windows",
                 details={"path": str(resolved)},
             )
         try:
             with resolved.open("rb") as handle:
-                header = handle.read(2)
+                header = handle.read(4)
         except OSError as exc:
             raise StockfishNotFoundError(
                 "Stockfish executable could not be read",
                 details={"path": str(resolved), "error": str(exc)},
             ) from exc
-        if header != b"MZ":
+        if kind == "windows":
+            expected_label = "Windows PE"
+            valid_header = header.startswith(b"MZ")
+        elif kind == "darwin":
+            expected_label = "Mach-O"
+            valid_header = header in _MACHO_MAGICS
+        else:
+            expected_label = "ELF"
+            valid_header = header.startswith(_ELF_MAGIC)
+        if not valid_header:
             raise StockfishNotFoundError(
-                "Stockfish file is not a verified Windows PE executable",
+                f"Stockfish file is not a valid {expected_label} executable",
                 details={"path": str(resolved)},
             )
         digest = self._sha256(resolved)
@@ -97,7 +125,7 @@ class EngineLocator:
             path=resolved,
             source=source,
             sha256=digest,
-            pe_header=True,
+            pe_header=header.startswith(b"MZ"),
             verified_checksum=bool(expected),
         )
 
@@ -143,15 +171,20 @@ class EngineLocator:
     ) -> list[tuple[Path, str]]:
         if not directory.is_dir():
             return []
-        direct = directory / "stockfish.exe"
+        windows = _platform_kind() == "windows"
+        direct_name = "stockfish.exe" if windows else "stockfish"
+        direct = directory / direct_name
+        patterns = ("stockfish*.exe",) if windows else ("stockfish", "stockfish-*")
         result: list[tuple[Path, str]] = []
+        seen: set[Path] = set()
         if direct.is_file():
             result.append((direct, source))
-        result.extend(
-            (path, source)
-            for path in sorted(directory.rglob("stockfish*.exe"))
-            if path.is_file() and path != direct
-        )
+            seen.add(direct)
+        for pattern in patterns:
+            for path in sorted(directory.rglob(pattern)):
+                if path.is_file() and path not in seen:
+                    result.append((path, source))
+                    seen.add(path)
         return result
 
     @staticmethod

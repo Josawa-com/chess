@@ -14,7 +14,7 @@ from chess_ai.core.config import Settings
 from chess_ai.errors import ChessAIError
 from chess_ai.trainer.engine import BotMove
 from chess_ai.trainer.game import TrainerGame
-from chess_ai.trainer.server import TrainerServer
+from chess_ai.trainer.server import TrainerServer, resolve_lan_token
 
 
 class FakeBot:
@@ -221,3 +221,20 @@ def test_trainer_bind_is_restricted_to_loopback_or_explicit_lan() -> None:
     )
     assert server.base_url.startswith("http://127.0.0.1:")
     server.stop()
+
+
+def test_lan_token_is_stable(tmp_path) -> None:
+    settings = Settings(data_dir=tmp_path)
+    first = resolve_lan_token(settings)
+    second = resolve_lan_token(settings)
+    assert first == second
+    assert len(first) >= 12
+    assert resolve_lan_token(settings, "override") == "override"
+
+
+def test_standalone_trainer_entry_point_help() -> None:
+    from chess_ai.trainer.__main__ import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--help"])
+    assert exc.value.code == 0

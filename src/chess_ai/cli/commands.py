@@ -6,7 +6,6 @@ import asyncio
 import importlib.util
 import json
 import platform
-import secrets
 import sys
 import time
 import webbrowser
@@ -98,7 +97,7 @@ from chess_ai.perception.screen_capture import ScreenCapture
 from chess_ai.perception.square_detector import SquareDetector
 from chess_ai.safety.emergency_stop import EmergencyStop
 from chess_ai.storage.database import Database, DatabaseStatus
-from chess_ai.trainer.server import TrainerServer, lan_urls
+from chess_ai.trainer.server import TrainerServer, lan_urls, resolve_lan_token
 from chess_ai.version import APP_NAME, PHASE, PROJECT_TAGLINE, __version__
 
 app = typer.Typer(
@@ -160,19 +159,6 @@ def _settings() -> Settings:
         return load_settings()
     except ChessAIError as exc:
         _fail(exc, code=2)
-
-
-def _trainer_lan_token(settings: Settings) -> str:
-    """Return a stable LAN access token stored in the per-user data directory."""
-    path = settings.data_dir / "trainer-token.txt"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.is_file():
-        token = path.read_text(encoding="utf-8").strip()
-        if token:
-            return token
-    token = secrets.token_urlsafe(12)
-    path.write_text(token + "\n", encoding="utf-8")
-    return token
 
 
 def _fail(exc: ChessAIError, *, code: int = 1) -> NoReturn:
@@ -2104,7 +2090,7 @@ def trainer(
     settings = _settings()
     token: str | None = None
     if lan:
-        token = lan_token.strip() or _trainer_lan_token(settings)
+        token = resolve_lan_token(settings, lan_token)
     server = TrainerServer(
         settings,
         host="0.0.0.0" if lan else "127.0.0.1",

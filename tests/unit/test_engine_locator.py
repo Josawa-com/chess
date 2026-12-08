@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from chess_ai.core.config import EngineSettings
+from chess_ai.engine import engine_locator
 from chess_ai.engine.engine_locator import EngineLocator
 from chess_ai.errors import EngineConfigurationError, StockfishNotFoundError
 
@@ -37,6 +38,27 @@ def test_non_pe_file_is_rejected(tmp_path: Path) -> None:
     binary = tmp_path / "stockfish.exe"
     binary.write_bytes(b"not a pe executable")
     with pytest.raises(StockfishNotFoundError, match="PE"):
+        EngineLocator(EngineSettings(stockfish_path=binary)).discover()
+
+
+def test_elf_binary_is_accepted_on_posix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary = tmp_path / "stockfish"
+    binary.write_bytes(b"\x7fELF\x02\x01\x01" + b"fake-stockfish")
+    monkeypatch.setattr(engine_locator, "_platform_kind", lambda: "posix")
+    found = EngineLocator(EngineSettings(stockfish_path=binary)).discover()
+    assert found.path == binary.resolve()
+    assert found.pe_header is False
+
+
+def test_non_elf_file_is_rejected_on_posix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary = tmp_path / "stockfish"
+    binary.write_bytes(b"#!/bin/sh\necho not-stockfish\n")
+    monkeypatch.setattr(engine_locator, "_platform_kind", lambda: "posix")
+    with pytest.raises(StockfishNotFoundError, match="ELF"):
         EngineLocator(EngineSettings(stockfish_path=binary)).discover()
 
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.4 — 2026-12-08
+
+Trainer on Ubuntu/Linux.
+
+### Added
+
+- Standalone `python -m chess_ai.trainer` entry point that avoids the
+  Windows-only CLI/perception imports, so the trainer runs on Linux.
+- `scripts/trainer-linux.sh` launcher for Ubuntu, with automatic Stockfish
+  discovery and a minimal dependency set.
+- Cross-platform Stockfish validation: Windows PE, Linux ELF, and macOS Mach-O
+  binaries are accepted; Linux `stockfish` in `PATH` is discovered.
+
+### Changed
+
+- Version to 1.1.4. The Windows portable build and commands are unchanged.
+
 ## 1.1.3 — 2026-12-08
 
 Trainer access from a phone on the same Wi-Fi.

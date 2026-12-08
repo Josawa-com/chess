@@ -2,7 +2,7 @@
 
 **Local Chess Intelligence & Browser Observation System** for Windows 11.
 
-NEXUS CHESS AI 1.1.3 is the Phase 6 hardening release plus a local browser
+NEXUS CHESS AI 1.1.4 is the Phase 6 hardening release plus a local browser
 training board (`chess-ai trainer`).
 It composes the Phase 1-5 stack into a bounded autonomous game session:
 event-driven observation, stable-position confirmation, reconciliation, persistent
@@ -12,7 +12,7 @@ Execution remains limited to explicitly authorized loopback fixtures/sandboxes;
 remote targets are observe-only. It does not play autonomously on competitive
 human matches.
 
-> **Current status: Phase 6 complete - 1.1.3 RELEASE CANDIDATE.**
+> **Current status: Phase 6 complete - 1.1.4 RELEASE CANDIDATE.**
 > The portable Windows CLI and per-user installer script work. The executable is
 > unsigned; a clean Windows VM and 30-minute soak were not available. See
 > [`docs/PHASE_6_TEST_REPORT.md`](docs/PHASE_6_TEST_REPORT.md) and
@@ -157,13 +157,20 @@ uv run chess-ai session emergency-stop
 uv run chess-ai session report
 ```
 
-### Local training board (1.1.3)
+### Local training board (1.1.4)
 
 ```powershell
 chess-ai trainer
 chess-ai trainer --color black --time 3
 # Accessible from a phone on the same Wi-Fi (token protected):
 chess-ai trainer --lan --no-open --port 8766
+```
+
+On Ubuntu/Linux, run the source entry point instead of the Windows exe:
+
+```bash
+sudo apt install stockfish
+./scripts/trainer-linux.sh --no-open --port 8766 --lan
 ```
 
 Opens a local browser board where **you are always at the top and the bot is at

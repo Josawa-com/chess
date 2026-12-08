@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "pyinstaller"
 RELEASE_ROOT = ROOT / "release" / "NEXUS-CHESS-AI"
-VERSION = "1.1.3"
+VERSION = "1.1.4"
 PACKAGE_NAME = f"NEXUS-CHESS-AI-{VERSION}"
 
 
