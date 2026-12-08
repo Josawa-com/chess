@@ -1,6 +1,6 @@
 # Latihan Catur vs Bot (Local Trainer)
 
-Fitur 1.1.2: papan latihan lokal di browser melawan Stockfish 19 pada kekuatan
+Fitur 1.1.3: papan latihan lokal di browser melawan Stockfish 19 pada kekuatan
 maksimum.
 
 ## Cara menjalankan
@@ -23,6 +23,31 @@ http://127.0.0.1:8766/
 ```
 
 Hentikan dengan `Ctrl+C`.
+
+## Akses dari HP lewat Wi-Fi
+
+Jalankan dengan `--lan`:
+
+```powershell
+chess-ai trainer --lan --port 8766 --no-open
+```
+
+Terminal akan menampilkan URL seperti:
+
+```text
+http://192.168.1.5:8766/?token=XXXXXXXX
+```
+
+Buka URL itu di HP yang terhubung ke Wi-Fi yang sama. Token hanya perlu dibuka
+sekali per browser; setelah itu cookie menyimpannya. Token dibuat otomatis dan
+disimpan stabil di `%LOCALAPPDATA%\NexusChessAI\trainer-token.txt` (bisa dioverride
+dengan `--lan-token`).
+
+Catatan:
+
+- Windows Firewall mungkin bertanya; izinkan akses **Private network**.
+- PC dan HP harus di jaringan yang sama; profil jaringan Windows sebaiknya Private.
+- Hentikan server dengan `Ctrl+C` setelah selesai.
 
 ## Orientasi papan
 
@@ -56,7 +81,9 @@ Anda yang diputar 180°, sehingga perspektif kiri/kanan Anda tetap benar.
 
 ## Keamanan
 
-- Server hanya bind ke `127.0.0.1` (loopback); host non-loopback ditolak.
+- Default bind ke `127.0.0.1` (loopback) dan tidak bisa diakses dari perangkat lain.
+- Mode `--lan` membuka `0.0.0.0` secara eksplisit dan mewajibkan token akses;
+  UI/API menolak permintaan tanpa token dengan `401`.
 - CSP ketat, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`.
 - Tidak ada akses cookie, credential, atau profil Chrome.
 - Fitur ini tidak menggunakan mouse automation dan tidak menyentuh situs remote.

@@ -1,8 +1,8 @@
-# Release Checklist - NEXUS CHESS AI 1.1.2
+# Release Checklist - NEXUS CHESS AI 1.1.3
 
 ## Source/build
 
-- [x] Version is `1.1.2` in `pyproject.toml` and `src/chess_ai/version.py`
+- [x] Version is `1.1.3` in `pyproject.toml` and `src/chess_ai/version.py`
 - [x] `PHASE = 6`
 - [x] `uv.lock` committed
 - [x] Ruff clean

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.3 — 2026-12-08
+
+Trainer access from a phone on the same Wi-Fi.
+
+### Added
+
+- `chess-ai trainer --lan`: explicitly binds the trainer to the local network
+  and prints token-protected URLs for phones/tablets.
+- Stable per-user access token in `<data_dir>/trainer-token.txt`; `--lan-token`
+  can override it. Opening the printed `?token=...` URL stores an HttpOnly cookie.
+- Unauthenticated UI/API requests in LAN mode are rejected with `401`.
+
+### Changed
+
+- Version to 1.1.3. Loopback-only remains the default when `--lan` is omitted.
+
 ## 1.1.2 — 2026-12-07
 
 Trainer board orientation fix.

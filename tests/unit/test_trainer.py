@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -9,6 +10,7 @@ import urllib.request
 import chess
 import pytest
 
+from chess_ai.core.config import Settings
 from chess_ai.errors import ChessAIError
 from chess_ai.trainer.engine import BotMove
 from chess_ai.trainer.game import TrainerGame
@@ -163,3 +165,59 @@ def test_trainer_server_serves_ui_and_loopback_api() -> None:
         assert server.game.player_color == "black"
     finally:
         server.stop()
+
+
+def test_trainer_lan_token_protects_interface() -> None:
+    server = TrainerServer(
+        Settings(),
+        port=0,
+        bot=FakeBot(),  # type: ignore[arg-type]
+        access_token="secret-token",
+    ).start()
+    try:
+        status, _, _ = _request(server.base_url + "/api/state")
+        assert status == 401
+
+        status, body, _ = _request(server.base_url + "/api/state?token=secret-token")
+        assert status == 200
+        assert json.loads(body)["player_color"] == "white"
+
+        connection = http.client.HTTPConnection("127.0.0.1", server.port, timeout=10)
+        try:
+            connection.request("GET", "/?token=secret-token")
+            response = connection.getresponse()
+            assert response.status == 302
+            cookie = response.getheader("Set-Cookie") or ""
+            assert "trainer_token=secret-token" in cookie
+            response.read()
+
+            connection.request(
+                "GET",
+                "/api/state",
+                headers={"Cookie": "trainer_token=secret-token"},
+            )
+            response = connection.getresponse()
+            assert response.status == 200
+            response.read()
+        finally:
+            connection.close()
+    finally:
+        server.stop()
+
+
+def test_trainer_bind_is_restricted_to_loopback_or_explicit_lan() -> None:
+    with pytest.raises(ChessAIError):
+        TrainerServer(
+            Settings(),
+            host="192.168.1.20",
+            port=0,
+            bot=FakeBot(),  # type: ignore[arg-type]
+        )
+    server = TrainerServer(
+        Settings(),
+        host="0.0.0.0",
+        port=0,
+        bot=FakeBot(),  # type: ignore[arg-type]
+    )
+    assert server.base_url.startswith("http://127.0.0.1:")
+    server.stop()

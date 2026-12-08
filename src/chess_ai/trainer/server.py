@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import secrets
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import cast
-from urllib.parse import urlparse
+from urllib.parse import ParseResult, parse_qs, urlparse
 
 from chess_ai.core.config import Settings
 from chess_ai.errors import ChessAIError
@@ -16,6 +18,42 @@ from chess_ai.trainer.game import BotProtocol, TrainerGame
 
 _ASSETS = Path(__file__).resolve().parent / "assets"
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+_LAN_BIND = {"0.0.0.0"}
+_TOKEN_COOKIE = "trainer_token"
+
+
+def lan_ipv4_addresses() -> list[str]:
+    """Return usable private IPv4 addresses for the current machine."""
+    addresses: list[str] = []
+
+    def add(value: object) -> None:
+        ip = str(value)
+        if (
+            ip
+            and not ip.startswith("127.")
+            and not ip.startswith("169.254.")
+            and ip not in {"0.0.0.0", ""}
+            and ip not in addresses
+        ):
+            addresses.append(ip)
+
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("8.8.8.8", 80))
+            add(probe.getsockname()[0])
+    except OSError:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            add(info[4][0])
+    except OSError:
+        pass
+    return addresses
+
+
+def lan_urls(port: int, token: str | None = None) -> list[str]:
+    suffix = f"?token={token}" if token else ""
+    return [f"http://{ip}:{port}/{suffix}" for ip in lan_ipv4_addresses()]
 
 
 class TrainerServer:
@@ -29,12 +67,14 @@ class TrainerServer:
         depth: int = 24,
         bot: BotProtocol | None = None,
         player_color: str = "white",
+        access_token: str | None = None,
     ) -> None:
-        if host not in _LOOPBACK:
-            raise ChessAIError("trainer host must be loopback-only")
+        if host not in _LOOPBACK | _LAN_BIND:
+            raise ChessAIError("trainer host must be loopback or an explicit LAN bind")
         self._settings = settings
         self._host = host
         self._port = port
+        self._access_token = access_token or None
         selected_bot: BotProtocol = (
             bot
             if bot is not None
@@ -51,10 +91,15 @@ class TrainerServer:
         self._thread: threading.Thread | None = None
 
     @property
+    def port(self) -> int:
+        if self._server is not None:
+            return int(self._server.server_address[1])
+        return self._port
+
+    @property
     def base_url(self) -> str:
-        if self._server is None:
-            return f"http://{self._host}:{self._port}"
-        return f"http://{self._host}:{int(self._server.server_address[1])}"
+        host = "127.0.0.1" if self._host in _LAN_BIND else self._host
+        return f"http://{host}:{self.port}"
 
     @property
     def game(self) -> TrainerGame:
@@ -63,13 +108,23 @@ class TrainerServer:
     def start(self) -> TrainerServer:
         game = self._game
         assets = _ASSETS
+        access_token = self._access_token
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, format: str, *args: object) -> None:
                 return
 
             def do_GET(self) -> None:  # noqa: N802
-                path = urlparse(self.path).path
+                parsed = urlparse(self.path)
+                if not self._authorized(parsed):
+                    self._unauthorized()
+                    return
+                path = parsed.path
+                if access_token and path in {"", "/", "/index.html"}:
+                    provided = parse_qs(parsed.query).get("token", [""])[0]
+                    if provided and secrets.compare_digest(provided, access_token):
+                        self._set_cookie_and_redirect()
+                        return
                 if path == "/api/state":
                     self._json(200, game.state())
                     return
@@ -96,7 +151,11 @@ class TrainerServer:
                 self.send_error(404)
 
             def do_POST(self) -> None:  # noqa: N802
-                path = urlparse(self.path).path
+                parsed = urlparse(self.path)
+                if not self._authorized(parsed):
+                    self._unauthorized()
+                    return
+                path = parsed.path
                 try:
                     payload = self._read_json()
                     if path == "/api/start":
@@ -126,6 +185,45 @@ class TrainerServer:
                     self._json(400, {"error": exc.message})
                 except Exception as exc:
                     self._json(500, {"error": str(exc)})
+
+            def _authorized(self, parsed: ParseResult) -> bool:
+                if not access_token:
+                    return True
+                provided = parse_qs(parsed.query).get("token", [""])[0]
+                if provided and secrets.compare_digest(provided, access_token):
+                    return True
+                cookie = self._cookie_value(_TOKEN_COOKIE)
+                return bool(cookie) and secrets.compare_digest(cookie, access_token)
+
+            def _cookie_value(self, name: str) -> str:
+                for part in self.headers.get("Cookie", "").split(";"):
+                    key, separator, value = part.strip().partition("=")
+                    if separator and key == name:
+                        return value
+                return ""
+
+            def _unauthorized(self) -> None:
+                self._json(
+                    401,
+                    {
+                        "error": (
+                            "unauthorized: open the full trainer URL printed in "
+                            "the terminal, including ?token=..."
+                        )
+                    },
+                )
+
+            def _set_cookie_and_redirect(self) -> None:
+                self.send_response(302)
+                self.send_header("Location", "/")
+                self.send_header(
+                    "Set-Cookie",
+                    f"{_TOKEN_COOKIE}={access_token}; HttpOnly; SameSite=Strict; "
+                    "Path=/; Max-Age=604800",
+                )
+                self.send_header("Content-Length", "0")
+                self._security_headers()
+                self.end_headers()
 
             def _read_json(self) -> dict[str, object]:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -211,4 +309,3 @@ class TrainerServer:
         self._server = None
         self._thread = None
         self._game.close()
-
